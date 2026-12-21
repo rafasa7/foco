@@ -4,6 +4,10 @@ App de celular (Android e iPhone) para apoiar pessoas com TDAH no dia a dia. Fun
 
 > Projeto pessoal e de estudo, construído aula a aula. O app apoia, mas não substitui diagnóstico, medicação nem acompanhamento profissional.
 
+## Status
+
+🚧 Em desenvolvimento. Primeiro eu mesmo vou usar e testar o Foco no meu dia a dia. Depois desse período de testes e ajustes, o app será disponibilizado para outras pessoas com TDAH. A seção [Progresso](#progresso) abaixo registra cada avanço.
+
 ## Princípios
 
 - Mostrar só o próximo passo, pequeno e concreto
