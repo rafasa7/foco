@@ -6,6 +6,7 @@ import { DetalheTarefa } from '@/components/detalhe-tarefa';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { TimerFoco } from '@/components/timer-foco';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { escolherProximo, useTarefas } from '@/store/tarefas';
@@ -20,6 +21,7 @@ export default function AgoraScreen() {
   const { alternar, alternarPasso } = useTarefas();
   const [aberta, setAberta] = useState<number | null>(null);
   const [mensagem, setMensagem] = useState('');
+  const [timerAberto, setTimerAberto] = useState(false);
 
   const proximo = escolherProximo(tarefas, passos);
 
@@ -74,21 +76,43 @@ export default function AgoraScreen() {
               </Pressable>
             )}
 
-            <Pressable
-              onPress={feito}
-              style={({ pressed }) => [
-                styles.botao,
-                { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
-              ]}>
-              <ThemedText type="smallBold" style={{ color: theme.background }}>
-                Feito ✓
-              </ThemedText>
-            </Pressable>
+            <ThemedView type="backgroundElement" style={styles.acoes}>
+              <Pressable
+                onPress={feito}
+                style={({ pressed }) => [
+                  styles.botao,
+                  { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
+                ]}>
+                <ThemedText type="smallBold" style={{ color: theme.background }}>
+                  Feito ✓
+                </ThemedText>
+              </Pressable>
+              {/* Aula 06: dar um tempo de foco para este passo. */}
+              <Pressable
+                onPress={() => setTimerAberto(true)}
+                style={({ pressed }) => [
+                  styles.botao,
+                  { backgroundColor: theme.backgroundSelected, opacity: pressed ? 0.8 : 1 },
+                ]}>
+                <ThemedText type="smallBold" themeColor="accent">
+                  ⏱ Timer
+                </ThemedText>
+              </Pressable>
+            </ThemedView>
           </>
         )}
       </ThemedView>
 
       <DetalheTarefa tarefaId={aberta} onFechar={() => setAberta(null)} />
+      <TimerFoco
+        visivel={timerAberto && proximo != null}
+        passo={proximo ? (proximo.passo ? proximo.passo.texto : proximo.tarefa.titulo) : ''}
+        onFeito={async () => {
+          setTimerAberto(false);
+          await feito();
+        }}
+        onFechar={() => setTimerAberto(false)}
+      />
     </Screen>
   );
 }
@@ -104,6 +128,10 @@ const styles = StyleSheet.create({
   passo: {
     fontSize: 26,
     lineHeight: 34,
+  },
+  acoes: {
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   botao: {
     alignSelf: 'flex-start',
