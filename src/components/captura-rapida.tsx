@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -27,11 +27,21 @@ export function CapturaRapida() {
   const [texto, setTexto] = useState('');
   const [salvou, setSalvou] = useState(false);
 
+  // Trava contra salvar duas vezes (Enter + toque em Salvar, ou toque duplo):
+  // enquanto um salvamento está em andamento, os outros são ignorados.
+  const salvando = useRef(false);
+
   async function salvar() {
-    if (!texto.trim()) return;
-    await adicionar(db, texto);
-    setTexto('');
-    setSalvou(true); // mostra "Anotado!" e deixa o campo aberto para a próxima ideia
+    const titulo = texto.trim();
+    if (!titulo || salvando.current) return;
+    salvando.current = true;
+    setTexto(''); // limpa já, antes de esperar o banco
+    try {
+      await adicionar(db, titulo);
+      setSalvou(true); // mostra "Anotado!" e deixa o campo aberto para a próxima ideia
+    } finally {
+      salvando.current = false;
+    }
   }
 
   function fechar() {
