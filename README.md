@@ -37,7 +37,7 @@ Depois, leia o QR code com o app Expo Go no celular.
 - [x] Aula 02: Design calmo (paleta, tipografia e ícones)
 - [x] Aula 03: Banco de dados (SQLite local: tarefas e passos)
 - [x] Aula 04: Captura rápida (botão "+" em todas as telas, estado com Zustand)
-- [ ] Aula 05: Quebrar tarefas
+- [x] Aula 05: Quebrar tarefas (passos pequenos, até 3 prioridades, aba Agora com o próximo passo)
 - [ ] Aula 06: Timer visual
 - [ ] Aula 07: Lembretes
 - [ ] Aula 08: Rotinas
