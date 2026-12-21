@@ -49,6 +49,6 @@ Depois, leia o QR code com o app Expo Go no celular.
 - [x] Aula 08: Rotinas (manhã e noite, zeram a cada dia, aviso diário)
 - [x] Aula 09: Check-in de energia (3 toques, gráfico da semana, tarefas leves primeiro em dia de energia baixa)
 - [x] Aula 10: Recompensa (vibração e som ao concluir, conquistas na aba Eu)
-- [ ] Aula 11: Uso real e ajustes (vira o período de testes no dia a dia)
+- [x] Aula 11: Uso real e ajustes (vira o período de testes no dia a dia)
 - [x] Aula 12: Instalar de verdade (APK gerado com EAS Build e instalado no Android)
 - [x] Aula 13: Design com o mascote Foco (ícone, tela de abertura, cores e ilustrações)
