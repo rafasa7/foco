@@ -1,48 +1,22 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { alternarFeita, apagarTarefa, criarTarefa, listarTarefas, type Tarefa } from '@/db/database';
 import { useTheme } from '@/hooks/use-theme';
+import { useTarefas } from '@/store/tarefas';
 
-// Aba "Tarefas": lê e grava no banco de dados (Aula 03).
+// Aba "Tarefas": mostra a lista do store (que vem do banco).
+// Novas tarefas entram pelo botão "+" (captura rápida), em qualquer tela.
 export default function TarefasScreen() {
   const db = useSQLiteContext();
   const theme = useTheme();
-  const [tarefas, setTarefas] = useState<Tarefa[]>([]);
-
-  const recarregar = useCallback(async () => {
-    setTarefas(await listarTarefas(db));
-  }, [db]);
-
-  // Recarrega sempre que a aba aparece na tela.
-  useFocusEffect(
-    useCallback(() => {
-      recarregar();
-    }, [recarregar]),
-  );
-
-  // Botão provisório: a captura de verdade (botão "+") chega na Aula 04.
-  async function adicionarTeste() {
-    await criarTarefa(db, `Tarefa de teste ${tarefas.length + 1}`);
-    await recarregar();
-  }
-
-  async function tocar(tarefa: Tarefa) {
-    await alternarFeita(db, tarefa);
-    await recarregar();
-  }
-
-  async function segurar(tarefa: Tarefa) {
-    await apagarTarefa(db, tarefa.id);
-    await recarregar();
-  }
+  const tarefas = useTarefas((s) => s.tarefas);
+  const alternar = useTarefas((s) => s.alternar);
+  const apagar = useTarefas((s) => s.apagar);
 
   return (
     <Screen title="Tarefas" subtitle="Tudo o que saiu da sua cabeça fica aqui.">
@@ -53,11 +27,18 @@ export default function TarefasScreen() {
         keyExtractor={(t) => String(t.id)}
         ListEmptyComponent={
           <ThemedText themeColor="textSecondary" style={styles.centro}>
-            Nenhuma tarefa ainda.
+            Nada por aqui. Toque no + para anotar algo.
           </ThemedText>
         }
+        ListFooterComponent={
+          tarefas.length > 0 ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+              Toque para concluir · segure para apagar
+            </ThemedText>
+          ) : undefined
+        }
         renderItem={({ item }) => (
-          <Pressable onPress={() => tocar(item)} onLongPress={() => segurar(item)}>
+          <Pressable onPress={() => alternar(db, item)} onLongPress={() => apagar(db, item.id)}>
             <ThemedView type="backgroundElement" style={styles.item}>
               <MaterialCommunityIcons
                 name={item.feita ? 'check-circle' : 'circle-outline'}
@@ -65,7 +46,7 @@ export default function TarefasScreen() {
                 color={item.feita ? theme.accent : theme.textSecondary}
               />
               <ThemedText
-                style={item.feita ? styles.feita : undefined}
+                style={[styles.titulo, item.feita ? styles.feita : undefined]}
                 themeColor={item.feita ? 'textSecondary' : 'text'}>
                 {item.titulo}
               </ThemedText>
@@ -73,18 +54,6 @@ export default function TarefasScreen() {
           </Pressable>
         )}
       />
-
-      <Pressable onPress={adicionarTeste} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-        <ThemedView type="backgroundSelected" style={styles.botao}>
-          <ThemedText type="smallBold" themeColor="accent">
-            + Adicionar tarefa de teste
-          </ThemedText>
-        </ThemedView>
-      </Pressable>
-
-      <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
-        Toque para concluir · segure para apagar
-      </ThemedText>
     </Screen>
   );
 }
@@ -97,6 +66,7 @@ const styles = StyleSheet.create({
   listaConteudo: {
     gap: Spacing.two,
     paddingVertical: Spacing.three,
+    paddingBottom: 96, // espaço para o botão "+" não cobrir a última tarefa
   },
   item: {
     flexDirection: 'row',
@@ -105,13 +75,11 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.three,
   },
+  titulo: {
+    flex: 1,
+  },
   feita: {
     textDecorationLine: 'line-through',
-  },
-  botao: {
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.four,
-    borderRadius: Spacing.five,
   },
   centro: {
     textAlign: 'center',

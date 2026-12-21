@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CapturaRapida } from '@/components/captura-rapida';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -22,6 +23,8 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
         {subtitle && <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>}
         <ThemedView style={styles.content}>{children}</ThemedView>
       </SafeAreaView>
+      {/* Botão "+" da captura rápida: sempre no mesmo lugar, em todas as telas. */}
+      <CapturaRapida />
     </ThemedView>
   );
 }
