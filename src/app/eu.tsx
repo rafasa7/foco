@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Checkin } from '@/components/checkin';
+import { Conquistas } from '@/components/conquistas';
 import { GraficoSemana } from '@/components/grafico-semana';
 import { RotinaModal } from '@/components/rotina-modal';
 import { Screen } from '@/components/screen';
@@ -12,7 +13,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useRotinas } from '@/store/rotinas';
 
-// Aba "Eu": check-in e semana (Aula 09) e rotinas (Aula 08). Conquistas na Aula 10.
+// Aba "Eu": check-in e semana (Aula 09), rotinas (Aula 08) e conquistas (Aula 10).
 export default function EuScreen() {
   const theme = useTheme();
   const rotinas = useRotinas((s) => s.rotinas);
@@ -56,9 +57,7 @@ export default function EuScreen() {
         })}
       </ThemedView>
 
-      <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
-        Conquistas chegam na próxima aula.
-      </ThemedText>
+      <Conquistas />
       </ScrollView>
 
       <RotinaModal rotinaId={aberta} onFechar={() => setAberta(null)} />
@@ -88,8 +87,5 @@ const styles = StyleSheet.create({
   },
   textos: {
     flex: 1,
-  },
-  centro: {
-    textAlign: 'center',
   },
 });

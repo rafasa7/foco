@@ -42,6 +42,6 @@ Depois, leia o QR code com o app Expo Go no celular.
 - [x] Aula 07: Lembretes (notificações locais que repetem até resolver; timer avisa com o app fechado)
 - [x] Aula 08: Rotinas (manhã e noite, zeram a cada dia, aviso diário)
 - [x] Aula 09: Check-in de energia (3 toques, gráfico da semana, tarefas leves primeiro em dia de energia baixa)
-- [ ] Aula 10: Recompensa
+- [x] Aula 10: Recompensa (vibração e som ao concluir, conquistas na aba Eu)
 - [ ] Aula 11: Uso real e ajustes
 - [ ] Aula 12: Instalar de verdade

@@ -14,6 +14,7 @@ import {
   type Rotina,
 } from '@/db/rotinas';
 import { agendarRotina, cancelarRotina, prepararNotificacoes } from '@/lib/notificacoes';
+import { comemorar } from '@/lib/recompensa';
 
 // Estado das rotinas (Aula 08). Mesmo padrão do store de tarefas:
 // o banco guarda, o store mostra, toda mudança passa pelos dois.
@@ -43,6 +44,11 @@ export const useRotinas = create<EstadoRotinas>((set, get) => ({
   marcar: async (db, item) => {
     await alternarItem(db, item);
     await get().carregar(db);
+    // Aula 10: vibração leve por item; som quando a rotina fica completa.
+    if (!item.feito_hoje) {
+      const dela = get().itens.filter((i) => i.rotina_id === item.rotina_id);
+      comemorar(dela.every((i) => i.feito_hoje) ? 'rotina' : 'passo');
+    }
   },
 
   adicionarItem: async (db, rotinaId, texto) => {

@@ -22,6 +22,7 @@ import {
   cancelarLembreteTarefa,
   prepararNotificacoes,
 } from '@/lib/notificacoes';
+import { comemorar } from '@/lib/recompensa';
 
 // Estado compartilhado das tarefas (Aula 04), com Zustand.
 //
@@ -66,7 +67,10 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
 
   alternar: async (db, tarefa) => {
     await alternarFeita(db, tarefa);
-    if (!tarefa.feita) await cancelarLembreteTarefa(tarefa.id); // concluiu: para de lembrar
+    if (!tarefa.feita) {
+      comemorar('tarefa'); // Aula 10: recompensa na hora
+      await cancelarLembreteTarefa(tarefa.id); // concluiu: para de lembrar
+    }
     await get().carregar(db);
   },
 
@@ -115,6 +119,7 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
     await alternarPasso(db, passo);
     const terminou = passo.feito ? false : await concluirSeTerminou(db, passo.tarefa_id);
     if (terminou) await cancelarLembreteTarefa(passo.tarefa_id);
+    if (!passo.feito) comemorar(terminou ? 'tarefa' : 'passo'); // Aula 10
     await get().carregar(db);
     return terminou;
   },
