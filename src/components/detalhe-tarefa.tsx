@@ -22,7 +22,8 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
   const theme = useTheme();
   const tarefa = useTarefas((s) => s.tarefas.find((t) => t.id === tarefaId));
   const todosPassos = useTarefas((s) => s.passos);
-  const { adicionarPasso, alternarPasso, apagarPasso, alternar, priorizar, lembrar } = useTarefas();
+  const { adicionarPasso, alternarPasso, apagarPasso, alternar, priorizar, lembrar, mudarEsforco } =
+    useTarefas();
 
   const [texto, setTexto] = useState('');
   const [aviso, setAviso] = useState('');
@@ -129,6 +130,35 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
                 )}
               </ScrollView>
 
+              {/* Aula 09: quanto esforço essa tarefa pede? Ajuda a escolher pela energia. */}
+              {!tarefa.feita && (
+                <ThemedView style={styles.lembrete}>
+                  <ThemedText type="smallBold" themeColor="textSecondary">
+                    ⚡ Esforço
+                  </ThemedText>
+                  <ThemedView style={styles.chips}>
+                    {ESFORCOS.map((e) => {
+                      const ativo = tarefa.esforco === e.valor;
+                      return (
+                        <Pressable
+                          key={e.valor}
+                          onPress={() => mudarEsforco(db, tarefa.id, e.valor)}
+                          style={[
+                            styles.chip,
+                            { backgroundColor: ativo ? theme.accent : theme.backgroundElement },
+                          ]}>
+                          <ThemedText
+                            type="small"
+                            style={{ color: ativo ? theme.background : theme.textSecondary }}>
+                            {e.rotulo}
+                          </ThemedText>
+                        </Pressable>
+                      );
+                    })}
+                  </ThemedView>
+                </ThemedView>
+              )}
+
               {/* Aula 07: lembrete com opções prontas (decidir rápido, sem calendário). */}
               {!tarefa.feita && (
                 <ThemedView style={styles.lembrete}>
@@ -180,6 +210,12 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
     </Modal>
   );
 }
+
+const ESFORCOS = [
+  { valor: 1, rotulo: '🌿 Leve' },
+  { valor: 2, rotulo: 'Médio' },
+  { valor: 3, rotulo: '🏔 Pesado' },
+];
 
 // ---------- Opções de lembrete (Aula 07) ----------
 

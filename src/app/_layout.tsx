@@ -7,6 +7,7 @@ import { AppState, useColorScheme } from 'react-native';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { DATABASE_NAME, migrar } from '@/db/database';
+import { useCheckins } from '@/store/checkins';
 import { useRotinas } from '@/store/rotinas';
 import { useTarefas } from '@/store/tarefas';
 
@@ -19,15 +20,20 @@ function CarregarDados() {
   const db = useSQLiteContext();
   const carregarTarefas = useTarefas((s) => s.carregar);
   const carregarRotinas = useRotinas((s) => s.carregar);
+  const carregarCheckins = useCheckins((s) => s.carregar);
 
   useEffect(() => {
     carregarTarefas(db);
     carregarRotinas(db);
+    carregarCheckins(db);
     const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active') carregarRotinas(db);
+      if (estado === 'active') {
+        carregarRotinas(db);
+        carregarCheckins(db);
+      }
     });
     return () => sub.remove();
-  }, [db, carregarTarefas, carregarRotinas]);
+  }, [db, carregarTarefas, carregarRotinas, carregarCheckins]);
 
   return null;
 }

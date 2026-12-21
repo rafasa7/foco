@@ -10,6 +10,7 @@ import {
   concluirSeTerminou,
   criarPasso,
   criarTarefa,
+  definirEsforco,
   definirLembrete,
   listarPassos,
   listarTarefas,
@@ -45,6 +46,7 @@ type EstadoTarefas = {
   alternarPasso: (db: SQLiteDatabase, passo: Passo) => Promise<boolean>;
   apagarPasso: (db: SQLiteDatabase, id: number) => Promise<void>;
   lembrar: (db: SQLiteDatabase, tarefa: Tarefa, quando: Date | null) => Promise<string | null>;
+  mudarEsforco: (db: SQLiteDatabase, id: number, esforco: number) => Promise<void>;
 };
 
 export const useTarefas = create<EstadoTarefas>((set, get) => ({
@@ -117,6 +119,11 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
     return terminou;
   },
 
+  mudarEsforco: async (db, id, esforco) => {
+    await definirEsforco(db, id, esforco);
+    await get().carregar(db);
+  },
+
   apagarPasso: async (db, id) => {
     await apagarPasso(db, id);
     await get().carregar(db);
@@ -130,10 +137,19 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
 
 export type ProximoPasso = { tarefa: Tarefa; passo: Passo | null; feitos: number; total: number };
 
-export function escolherProximo(tarefas: Tarefa[], passos: Passo[]): ProximoPasso | null {
+// Aula 09: com energia baixa (modoLeve), as tarefas leves vêm antes de tudo,
+// até das prioridades. Em dia difícil, fazer algo pequeno vale mais que travar.
+export function escolherProximo(
+  tarefas: Tarefa[],
+  passos: Passo[],
+  modoLeve = false,
+): ProximoPasso | null {
   const pendentes = tarefas
     .filter((t) => !t.feita)
-    .sort((a, b) => b.prioridade - a.prioridade || a.id - b.id);
+    .sort(
+      (a, b) =>
+        (modoLeve ? a.esforco - b.esforco : 0) || b.prioridade - a.prioridade || a.id - b.id,
+    );
 
   const tarefa = pendentes[0];
   if (!tarefa) return null;

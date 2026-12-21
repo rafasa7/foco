@@ -15,6 +15,7 @@ export type Tarefa = {
   criada_em: string;
   feita_em: string | null;
   lembrete_em: string | null; // data e hora do lembrete (formato ISO), ou null
+  esforco: number; // 1 = leve, 2 = médio, 3 = pesado (Aula 09)
 };
 
 export type Passo = {
@@ -30,7 +31,7 @@ export type Passo = {
 // conferimos a versão e rodamos só o que falta. Assim, no futuro, dá para
 // mudar o banco sem perder as tarefas que já estão no celular.
 
-const VERSAO_ATUAL = 3;
+const VERSAO_ATUAL = 4;
 
 export async function migrar(db: SQLiteDatabase) {
   // Precisa ser ligado toda vez que o banco abre (não fica salvo no arquivo).
@@ -119,6 +120,23 @@ export async function migrar(db: SQLiteDatabase) {
     versao = 3;
   }
 
+  // Versão 4 (Aula 09): check-in diário e esforço de cada tarefa.
+  // - checkins: um por dia (o dia é a chave); refazer no mesmo dia substitui.
+  // - tarefas.esforco: 1 = leve, 2 = médio (padrão), 3 = pesado.
+  if (versao === 3) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS checkins (
+        dia     TEXT    PRIMARY KEY,   -- "2026-12-21"
+        humor   INTEGER NOT NULL,      -- 1 a 5
+        energia INTEGER NOT NULL,      -- 1 a 5
+        foco    INTEGER NOT NULL,      -- 1 a 5
+        feito_em TEXT   NOT NULL DEFAULT (datetime('now', 'localtime'))
+      );
+      ALTER TABLE tarefas ADD COLUMN esforco INTEGER NOT NULL DEFAULT 2;
+    `);
+    versao = 4;
+  }
+
   await db.execAsync(`PRAGMA user_version = ${versao}`);
 }
 
@@ -157,6 +175,12 @@ export function definirLembrete(db: SQLiteDatabase, id: number, quando: Date | n
     quando ? quando.toISOString() : null,
     id,
   );
+}
+
+// ---------- Esforço (Aula 09) ----------
+
+export function definirEsforco(db: SQLiteDatabase, id: number, esforco: number) {
+  return db.runAsync('UPDATE tarefas SET esforco = ? WHERE id = ?', esforco, id);
 }
 
 // ---------- Prioridades (Aula 05): no máximo 3 ao mesmo tempo ----------

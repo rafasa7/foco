@@ -1,7 +1,9 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
+import { Checkin } from '@/components/checkin';
+import { GraficoSemana } from '@/components/grafico-semana';
 import { RotinaModal } from '@/components/rotina-modal';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useRotinas } from '@/store/rotinas';
 
-// Aba "Eu": rotinas (Aula 08). Check-in e conquistas chegam nas Aulas 09 e 10.
+// Aba "Eu": check-in e semana (Aula 09) e rotinas (Aula 08). Conquistas na Aula 10.
 export default function EuScreen() {
   const theme = useTheme();
   const rotinas = useRotinas((s) => s.rotinas);
@@ -19,6 +21,11 @@ export default function EuScreen() {
 
   return (
     <Screen title="Eu" subtitle="Como você está hoje?">
+      <ScrollView style={styles.rolagem} contentContainerStyle={styles.conteudo}>
+      {/* Aula 09: check-in e gráfico da semana */}
+      <Checkin />
+      <GraficoSemana />
+
       <ThemedView style={styles.secao}>
         <ThemedText type="smallBold" themeColor="textSecondary">
           ROTINAS
@@ -49,9 +56,10 @@ export default function EuScreen() {
         })}
       </ThemedView>
 
-      <ThemedText themeColor="textSecondary" style={styles.centro}>
-        Check-in de energia e conquistas chegam nas próximas aulas.
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+        Conquistas chegam na próxima aula.
       </ThemedText>
+      </ScrollView>
 
       <RotinaModal rotinaId={aberta} onFechar={() => setAberta(null)} />
     </Screen>
@@ -59,6 +67,14 @@ export default function EuScreen() {
 }
 
 const styles = StyleSheet.create({
+  rolagem: {
+    alignSelf: 'stretch',
+  },
+  conteudo: {
+    gap: Spacing.three,
+    paddingVertical: Spacing.three,
+    paddingBottom: 96, // espaço para o botão "+"
+  },
   secao: {
     alignSelf: 'stretch',
     gap: Spacing.two,

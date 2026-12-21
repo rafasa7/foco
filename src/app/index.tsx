@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -10,6 +11,7 @@ import { TimerFoco } from '@/components/timer-foco';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { RotinaModal } from '@/components/rotina-modal';
+import { checkinDeHoje, energiaBaixa, useCheckins } from '@/store/checkins';
 import { rotinaDoMomento, useRotinas } from '@/store/rotinas';
 import { escolherProximo, useTarefas } from '@/store/tarefas';
 
@@ -25,7 +27,11 @@ export default function AgoraScreen() {
   const [mensagem, setMensagem] = useState('');
   const [timerAberto, setTimerAberto] = useState(false);
 
-  const proximo = escolherProximo(tarefas, passos);
+  // Aula 09: com energia baixa no check-in de hoje, as tarefas leves vêm primeiro.
+  const semana = useCheckins((s) => s.semana);
+  const modoLeve = energiaBaixa(semana);
+  const semCheckin = checkinDeHoje(semana) == null;
+  const proximo = escolherProximo(tarefas, passos, modoLeve);
 
   // Aula 08: no horário de uma rotina ainda não completa, aparece um atalho discreto.
   const rotinas = useRotinas((s) => s.rotinas);
@@ -64,6 +70,19 @@ export default function AgoraScreen() {
               {feitosRotina} de {itensDaRotina.length} · abrir
             </ThemedText>
           </ThemedView>
+        </Pressable>
+      )}
+
+      {modoLeve && (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+          🌿 Energia baixa hoje: começando pelo mais leve. Pequeno também conta.
+        </ThemedText>
+      )}
+      {semCheckin && (
+        <Pressable onPress={() => router.navigate('/eu')}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+            Como está sua energia hoje? Fazer check-in →
+          </ThemedText>
         </Pressable>
       )}
 
