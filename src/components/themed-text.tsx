@@ -15,29 +15,30 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 }
 
 const styles = StyleSheet.create({
+  // Aula 02: letras um pouco maiores e linhas mais espaçadas = leitura sem esforço.
   small: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
     fontWeight: 500,
   },
   smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
     fontWeight: 700,
   },
   default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
+    fontSize: 18,
+    lineHeight: 28,
+    fontWeight: 400,
   },
   title: {
-    fontSize: 48,
+    fontSize: 40,
     fontWeight: 600,
-    lineHeight: 52,
+    lineHeight: 48,
   },
   subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
+    fontSize: 30,
+    lineHeight: 38,
     fontWeight: 600,
   },
   link: {

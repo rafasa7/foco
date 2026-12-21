@@ -1,56 +1,43 @@
-# Welcome to your Expo app 👋
+# Foco
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App de celular (Android e iPhone) para apoiar pessoas com TDAH no dia a dia. Funciona como um "cérebro externo": tira da memória o que precisa ser lembrado, transforma tarefas grandes em passos pequenos e deixa o tempo visível.
 
-## Get started
+> Projeto pessoal e de estudo, construído aula a aula. O app apoia, mas não substitui diagnóstico, medicação nem acompanhamento profissional.
 
-1. Install dependencies
+## Princípios
 
-   ```bash
-   npm install
-   ```
+- Mostrar só o próximo passo, pequeno e concreto
+- Captura em 1 toque; lembretes que voltam até serem resolvidos
+- Tempo visível (timer que encolhe)
+- Recompensa imediata, sem punição
+- Uma coisa por tela; no máximo 3 prioridades por dia
+- Os dados ficam só no aparelho
 
-2. Start the app
+## Tecnologia
 
-   ```bash
-   npx expo start
-   ```
+React Native · Expo · TypeScript · Expo Router
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Rodar localmente
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Depois, leia o QR code com o app Expo Go no celular.
 
-### Other setup steps
+## Progresso
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [x] Aula 00: Preparação do ambiente
+- [x] Aula 01: Esqueleto e navegação (abas Agora, Tarefas e Eu)
+- [x] Aula 02: Design calmo (paleta, tipografia e ícones)
+- [ ] Aula 03: Banco de dados
+- [ ] Aula 04: Captura rápida
+- [ ] Aula 05: Quebrar tarefas
+- [ ] Aula 06: Timer visual
+- [ ] Aula 07: Lembretes
+- [ ] Aula 08: Rotinas
+- [ ] Aula 09: Check-in de energia
+- [ ] Aula 10: Recompensa
+- [ ] Aula 11: Uso real e ajustes
+- [ ] Aula 12: Instalar de verdade

@@ -7,20 +7,27 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+// Paleta calma do Foco (Aula 02):
+// - fundo quase branco e quente no claro, cinza-azulado escuro no escuro
+//   (branco puro e preto puro cansam a vista);
+// - uma única cor de destaque (verde-sálvia), usada só no que importa agora;
+// - sem vermelho: nada de cor de "erro" ou de bronca.
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#2B2D31',
+    background: '#FAF8F5',
+    backgroundElement: '#F0EDE8',
+    backgroundSelected: '#E3EDE7',
+    textSecondary: '#6B6F76',
+    accent: '#5B8A72',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#E8E6E3',
+    background: '#17191C',
+    backgroundElement: '#212428',
+    backgroundSelected: '#26352E',
+    textSecondary: '#A3A7AD',
+    accent: '#8FBFA5',
   },
 } as const;
 
