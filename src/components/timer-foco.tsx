@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { agendarFimDoTimer, cancelarFimDoTimer, prepararNotificacoes } from '@/lib/notificacoes';
 
 // Timer de foco visual (Aula 06).
 //
@@ -55,6 +56,21 @@ function Conteudo({ passo, onFeito, onFechar }: Omit<Props, 'visivel'>) {
   const restante = pausadoRestante ?? Math.max(0, fim - agora);
   const acabou = duracao > 0 && pausadoRestante === null && agora >= fim;
   const passou = acabou ? agora - fim : 0; // tempo depois do fim
+
+  // Aula 07: deixa uma notificação agendada para a hora do fim.
+  // Se você sair do app (ou a tela apagar), o celular avisa mesmo assim.
+  // Pausou ou fechou o timer: a notificação é cancelada.
+  useEffect(() => {
+    if (duracao > 0 && pausadoRestante === null && fim > Date.now()) {
+      prepararNotificacoes().then((ok) => {
+        if (ok) agendarFimDoTimer(passo, new Date(fim));
+      });
+    } else {
+      cancelarFimDoTimer();
+    }
+  }, [duracao, fim, pausadoRestante, passo]);
+
+  useEffect(() => () => void cancelarFimDoTimer(), []); // ao fechar o timer
 
   // Vibra uma vez quando o tempo acaba.
   useEffect(() => {

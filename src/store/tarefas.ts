@@ -10,11 +10,17 @@ import {
   concluirSeTerminou,
   criarPasso,
   criarTarefa,
+  definirLembrete,
   listarPassos,
   listarTarefas,
   type Passo,
   type Tarefa,
 } from '@/db/database';
+import {
+  agendarLembreteTarefa,
+  cancelarLembreteTarefa,
+  prepararNotificacoes,
+} from '@/lib/notificacoes';
 
 // Estado compartilhado das tarefas (Aula 04), com Zustand.
 //
@@ -38,6 +44,7 @@ type EstadoTarefas = {
   adicionarPasso: (db: SQLiteDatabase, tarefaId: number, texto: string) => Promise<void>;
   alternarPasso: (db: SQLiteDatabase, passo: Passo) => Promise<boolean>;
   apagarPasso: (db: SQLiteDatabase, id: number) => Promise<void>;
+  lembrar: (db: SQLiteDatabase, tarefa: Tarefa, quando: Date | null) => Promise<boolean>;
 };
 
 export const useTarefas = create<EstadoTarefas>((set, get) => ({
@@ -57,12 +64,29 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
 
   alternar: async (db, tarefa) => {
     await alternarFeita(db, tarefa);
+    if (!tarefa.feita) await cancelarLembreteTarefa(tarefa.id); // concluiu: para de lembrar
     await get().carregar(db);
   },
 
   apagar: async (db, id) => {
+    await cancelarLembreteTarefa(id);
     await apagarTarefa(db, id);
     await get().carregar(db);
+  },
+
+  // Aula 07: agenda (ou remove, com quando = null) o lembrete da tarefa.
+  // Devolve false se o usuário não deu permissão para notificações.
+  lembrar: async (db, tarefa, quando) => {
+    if (quando) {
+      const ok = await prepararNotificacoes();
+      if (!ok) return false;
+      await agendarLembreteTarefa(tarefa.id, tarefa.titulo, quando);
+    } else {
+      await cancelarLembreteTarefa(tarefa.id);
+    }
+    await definirLembrete(db, tarefa.id, quando);
+    await get().carregar(db);
+    return true;
   },
 
   priorizar: async (db, tarefa) => {
@@ -81,6 +105,7 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
   alternarPasso: async (db, passo) => {
     await alternarPasso(db, passo);
     const terminou = passo.feito ? false : await concluirSeTerminou(db, passo.tarefa_id);
+    if (terminou) await cancelarLembreteTarefa(passo.tarefa_id);
     await get().carregar(db);
     return terminou;
   },

@@ -22,7 +22,7 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
   const theme = useTheme();
   const tarefa = useTarefas((s) => s.tarefas.find((t) => t.id === tarefaId));
   const todosPassos = useTarefas((s) => s.passos);
-  const { adicionarPasso, alternarPasso, apagarPasso, alternar, priorizar } = useTarefas();
+  const { adicionarPasso, alternarPasso, apagarPasso, alternar, priorizar, lembrar } = useTarefas();
 
   const [texto, setTexto] = useState('');
   const [aviso, setAviso] = useState('');
@@ -43,6 +43,16 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
       ok
         ? ''
         : `Você já tem ${MAX_PRIORIDADES} prioridades. Conclua ou tire uma antes. Menos é mais.`,
+    );
+  }
+
+  async function lembrarEm(quando: Date | null) {
+    if (!tarefa) return;
+    const ok = await lembrar(db, tarefa, quando);
+    setAviso(
+      ok
+        ? ''
+        : 'Sem permissão para notificações. Ative nas configurações do celular (Expo Go > Notificações).',
     );
   }
 
@@ -123,6 +133,40 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
                 )}
               </ScrollView>
 
+              {/* Aula 07: lembrete com opções prontas (decidir rápido, sem calendário). */}
+              {!tarefa.feita && (
+                <ThemedView style={styles.lembrete}>
+                  <ThemedText type="smallBold" themeColor="textSecondary">
+                    {tarefa.lembrete_em
+                      ? `🔔 Lembrete: ${formatarQuando(new Date(tarefa.lembrete_em))}`
+                      : '🔔 Me lembrar'}
+                  </ThemedText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <ThemedView style={styles.chips}>
+                      {OPCOES_LEMBRETE.map((o) => (
+                        <Pressable
+                          key={o.rotulo}
+                          onPress={() => lembrarEm(o.calcular())}
+                          style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
+                          <ThemedText type="small" themeColor="accent">
+                            {o.rotulo}
+                          </ThemedText>
+                        </Pressable>
+                      ))}
+                      {tarefa.lembrete_em && (
+                        <Pressable
+                          onPress={() => lembrarEm(null)}
+                          style={[styles.chip, { backgroundColor: theme.backgroundElement }]}>
+                          <ThemedText type="small" themeColor="textSecondary">
+                            Tirar lembrete
+                          </ThemedText>
+                        </Pressable>
+                      )}
+                    </ThemedView>
+                  </ScrollView>
+                </ThemedView>
+              )}
+
               <Pressable
                 onPress={async () => {
                   await alternar(db, tarefa);
@@ -141,8 +185,59 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
   );
 }
 
+// ---------- Opções de lembrete (Aula 07) ----------
+
+function emMinutos(min: number) {
+  return new Date(Date.now() + min * 60_000);
+}
+
+function amanhaAs(hora: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(hora, 0, 0, 0);
+  return d;
+}
+
+function hojeAs(hora: number) {
+  const d = new Date();
+  d.setHours(hora, 0, 0, 0);
+  if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); // já passou: amanhã
+  return d;
+}
+
+const OPCOES_LEMBRETE = [
+  { rotulo: 'Em 1 min', calcular: () => emMinutos(1) },
+  { rotulo: 'Em 30 min', calcular: () => emMinutos(30) },
+  { rotulo: 'Em 1 hora', calcular: () => emMinutos(60) },
+  { rotulo: 'Às 18h', calcular: () => hojeAs(18) },
+  { rotulo: 'Amanhã 9h', calcular: () => amanhaAs(9) },
+];
+
+// "hoje 18:00", "amanhã 09:00" ou "25/12 09:00"
+function formatarQuando(d: Date) {
+  const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const hoje = new Date();
+  const amanha = new Date();
+  amanha.setDate(hoje.getDate() + 1);
+  if (d.toDateString() === hoje.toDateString()) return `hoje ${hora}`;
+  if (d.toDateString() === amanha.toDateString()) return `amanhã ${hora}`;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${hora}`;
+}
+
 const styles = StyleSheet.create({
   tela: { flex: 1 },
+  lembrete: {
+    gap: Spacing.two,
+  },
+  chips: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  chip: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.five,
+  },
   safe: {
     flex: 1,
     paddingHorizontal: Spacing.four,

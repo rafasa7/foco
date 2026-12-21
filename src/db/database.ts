@@ -14,6 +14,7 @@ export type Tarefa = {
   feita: number; // 0 = não, 1 = sim (o SQLite não tem true/false)
   criada_em: string;
   feita_em: string | null;
+  lembrete_em: string | null; // data e hora do lembrete (formato ISO), ou null
 };
 
 export type Passo = {
@@ -29,7 +30,7 @@ export type Passo = {
 // conferimos a versão e rodamos só o que falta. Assim, no futuro, dá para
 // mudar o banco sem perder as tarefas que já estão no celular.
 
-const VERSAO_ATUAL = 1;
+const VERSAO_ATUAL = 2;
 
 export async function migrar(db: SQLiteDatabase) {
   // Precisa ser ligado toda vez que o banco abre (não fica salvo no arquivo).
@@ -66,6 +67,14 @@ export async function migrar(db: SQLiteDatabase) {
     versao = 1;
   }
 
+  // Versão 2 (Aula 07): horário do lembrete de cada tarefa.
+  // É a primeira migração "de verdade": o banco do celular já tem tarefas,
+  // então só acrescentamos uma coluna, sem apagar nada.
+  if (versao === 1) {
+    await db.execAsync('ALTER TABLE tarefas ADD COLUMN lembrete_em TEXT');
+    versao = 2;
+  }
+
   await db.execAsync(`PRAGMA user_version = ${versao}`);
 }
 
@@ -94,6 +103,16 @@ export function alternarFeita(db: SQLiteDatabase, tarefa: Tarefa) {
 
 export function apagarTarefa(db: SQLiteDatabase, id: number) {
   return db.runAsync('DELETE FROM tarefas WHERE id = ?', id);
+}
+
+// ---------- Lembretes (Aula 07) ----------
+
+export function definirLembrete(db: SQLiteDatabase, id: number, quando: Date | null) {
+  return db.runAsync(
+    'UPDATE tarefas SET lembrete_em = ? WHERE id = ?',
+    quando ? quando.toISOString() : null,
+    id,
+  );
 }
 
 // ---------- Prioridades (Aula 05): no máximo 3 ao mesmo tempo ----------

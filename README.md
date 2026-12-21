@@ -19,7 +19,7 @@ App de celular (Android e iPhone) para apoiar pessoas com TDAH no dia a dia. Fun
 
 ## Tecnologia
 
-React Native · Expo · TypeScript · Expo Router · expo-sqlite · Zustand
+React Native · Expo · TypeScript · Expo Router · expo-sqlite · Zustand · expo-notifications
 
 ## Rodar localmente
 
@@ -39,7 +39,7 @@ Depois, leia o QR code com o app Expo Go no celular.
 - [x] Aula 04: Captura rápida (botão "+" em todas as telas, estado com Zustand)
 - [x] Aula 05: Quebrar tarefas (passos pequenos, até 3 prioridades, aba Agora com o próximo passo)
 - [x] Aula 06: Timer visual (25, 15 ou 5 min, barra que encolhe, aviso sem bronca)
-- [ ] Aula 07: Lembretes
+- [x] Aula 07: Lembretes (notificações locais que repetem até resolver; timer avisa com o app fechado)
 - [ ] Aula 08: Rotinas
 - [ ] Aula 09: Check-in de energia
 - [ ] Aula 10: Recompensa
