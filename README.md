@@ -19,7 +19,7 @@ App de celular (Android e iPhone) para apoiar pessoas com TDAH no dia a dia. Fun
 
 ## Tecnologia
 
-React Native · Expo · TypeScript · Expo Router
+React Native · Expo · TypeScript · Expo Router · expo-sqlite
 
 ## Rodar localmente
 
@@ -35,7 +35,7 @@ Depois, leia o QR code com o app Expo Go no celular.
 - [x] Aula 00: Preparação do ambiente
 - [x] Aula 01: Esqueleto e navegação (abas Agora, Tarefas e Eu)
 - [x] Aula 02: Design calmo (paleta, tipografia e ícones)
-- [ ] Aula 03: Banco de dados
+- [x] Aula 03: Banco de dados (SQLite local: tarefas e passos)
 - [ ] Aula 04: Captura rápida
 - [ ] Aula 05: Quebrar tarefas
 - [ ] Aula 06: Timer visual
