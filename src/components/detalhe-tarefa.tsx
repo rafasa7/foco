@@ -48,12 +48,8 @@ export function DetalheTarefa({ tarefaId, onFechar }: Props) {
 
   async function lembrarEm(quando: Date | null) {
     if (!tarefa) return;
-    const ok = await lembrar(db, tarefa, quando);
-    setAviso(
-      ok
-        ? ''
-        : 'Sem permissão para notificações. Ative nas configurações do celular (Expo Go > Notificações).',
-    );
+    const problema = await lembrar(db, tarefa, quando);
+    setAviso(problema ?? '');
   }
 
   function fechar() {

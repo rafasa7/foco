@@ -24,19 +24,34 @@ Notifications.setNotificationHandler({
   }),
 });
 
-// Pede permissão (só pergunta ao usuário na primeira vez) e cria o canal no Android.
-export async function prepararNotificacoes(): Promise<boolean> {
-  if (Platform.OS === 'android') {
+// Canal próprio no Android. No Expo Go, criar canal pode falhar (erro do
+// lado nativo); nesse caso seguimos com o canal padrão, que também funciona.
+let canalPronto = false;
+
+async function criarCanal() {
+  if (Platform.OS !== 'android' || canalPronto) return;
+  try {
     await Notifications.setNotificationChannelAsync(CANAL, {
       name: 'Lembretes',
       importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 300, 200, 300],
     });
+    canalPronto = true;
+  } catch (erro) {
+    console.warn('Não deu para criar o canal de notificações; usando o padrão.', erro);
   }
-  const atual = await Notifications.getPermissionsAsync();
-  if (atual.granted) return true;
-  const pedido = await Notifications.requestPermissionsAsync();
-  return pedido.granted;
+}
+
+// Pede permissão (só pergunta ao usuário na primeira vez) e prepara o canal no Android.
+export async function prepararNotificacoes(): Promise<boolean> {
+  try {
+    const atual = await Notifications.getPermissionsAsync();
+    const ok = atual.granted || (await Notifications.requestPermissionsAsync()).granted;
+    if (ok) await criarCanal();
+    return ok;
+  } catch (erro) {
+    console.warn('Erro ao pedir permissão de notificações', erro);
+    return false;
+  }
 }
 
 async function agendar(id: string, titulo: string, corpo: string, quando: Date) {
@@ -46,7 +61,7 @@ async function agendar(id: string, titulo: string, corpo: string, quando: Date) 
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: quando,
-      channelId: CANAL,
+      ...(canalPronto ? { channelId: CANAL } : {}),
     },
   });
 }

@@ -44,7 +44,7 @@ type EstadoTarefas = {
   adicionarPasso: (db: SQLiteDatabase, tarefaId: number, texto: string) => Promise<void>;
   alternarPasso: (db: SQLiteDatabase, passo: Passo) => Promise<boolean>;
   apagarPasso: (db: SQLiteDatabase, id: number) => Promise<void>;
-  lembrar: (db: SQLiteDatabase, tarefa: Tarefa, quando: Date | null) => Promise<boolean>;
+  lembrar: (db: SQLiteDatabase, tarefa: Tarefa, quando: Date | null) => Promise<string | null>;
 };
 
 export const useTarefas = create<EstadoTarefas>((set, get) => ({
@@ -75,18 +75,25 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
   },
 
   // Aula 07: agenda (ou remove, com quando = null) o lembrete da tarefa.
-  // Devolve false se o usuário não deu permissão para notificações.
+  // Devolve null se deu certo, ou uma mensagem explicando o problema.
   lembrar: async (db, tarefa, quando) => {
-    if (quando) {
-      const ok = await prepararNotificacoes();
-      if (!ok) return false;
-      await agendarLembreteTarefa(tarefa.id, tarefa.titulo, quando);
-    } else {
-      await cancelarLembreteTarefa(tarefa.id);
+    try {
+      if (quando) {
+        const ok = await prepararNotificacoes();
+        if (!ok) {
+          return 'Sem permissão para notificações. Ative nas configurações do celular (Expo Go > Notificações).';
+        }
+        await agendarLembreteTarefa(tarefa.id, tarefa.titulo, quando);
+      } else {
+        await cancelarLembreteTarefa(tarefa.id);
+      }
+      await definirLembrete(db, tarefa.id, quando);
+      await get().carregar(db);
+      return null;
+    } catch (erro) {
+      console.warn('Erro ao agendar lembrete', erro);
+      return 'Não consegui agendar o lembrete. Tente de novo.';
     }
-    await definirLembrete(db, tarefa.id, quando);
-    await get().carregar(db);
-    return true;
   },
 
   priorizar: async (db, tarefa) => {

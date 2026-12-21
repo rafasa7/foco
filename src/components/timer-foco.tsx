@@ -62,15 +62,15 @@ function Conteudo({ passo, onFeito, onFechar }: Omit<Props, 'visivel'>) {
   // Pausou ou fechou o timer: a notificação é cancelada.
   useEffect(() => {
     if (duracao > 0 && pausadoRestante === null && fim > Date.now()) {
-      prepararNotificacoes().then((ok) => {
-        if (ok) agendarFimDoTimer(passo, new Date(fim));
-      });
+      prepararNotificacoes()
+        .then((ok) => (ok ? agendarFimDoTimer(passo, new Date(fim)) : undefined))
+        .catch((erro) => console.warn('Aviso do timer não agendado', erro));
     } else {
-      cancelarFimDoTimer();
+      cancelarFimDoTimer().catch(() => {});
     }
   }, [duracao, fim, pausadoRestante, passo]);
 
-  useEffect(() => () => void cancelarFimDoTimer(), []); // ao fechar o timer
+  useEffect(() => () => void cancelarFimDoTimer().catch(() => {}), []); // ao fechar o timer
 
   // Vibra uma vez quando o tempo acaba.
   useEffect(() => {
