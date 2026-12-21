@@ -6,7 +6,13 @@ App de celular (Android e iPhone) para apoiar pessoas com TDAH no dia a dia. Fun
 
 ## Status
 
-🚧 Em desenvolvimento. Primeiro eu mesmo vou usar e testar o Foco no meu dia a dia. Depois desse período de testes e ajustes, o app será disponibilizado para outras pessoas com TDAH. A seção [Progresso](#progresso) abaixo registra cada avanço.
+✅ Primeira versão pronta e instalada no meu Android. Agora eu mesmo uso e testo o Foco no dia a dia; depois desse período de testes e ajustes, o app será disponibilizado para outras pessoas com TDAH. A seção [Progresso](#progresso) abaixo registra cada avanço.
+
+## O mascote
+
+O rosto do app é o **Foco**, um cãozinho distraído e animado, com um curativo na orelha. Ele começa as tarefas junto com você, descansa quando não há nada pendente e comemora cada conquista, sem nunca dar bronca.
+
+<p align="center"><img src="assets/images/mascote/mascote.jpg" width="220" alt="Foco, o cãozinho mascote"></p>
 
 ## Princípios
 
@@ -19,7 +25,7 @@ App de celular (Android e iPhone) para apoiar pessoas com TDAH no dia a dia. Fun
 
 ## Tecnologia
 
-React Native · Expo · TypeScript · Expo Router · expo-sqlite · Zustand · expo-notifications
+React Native · Expo · TypeScript · Expo Router · expo-sqlite · Zustand · expo-notifications · expo-haptics · expo-audio · EAS Build
 
 ## Rodar localmente
 
@@ -43,5 +49,6 @@ Depois, leia o QR code com o app Expo Go no celular.
 - [x] Aula 08: Rotinas (manhã e noite, zeram a cada dia, aviso diário)
 - [x] Aula 09: Check-in de energia (3 toques, gráfico da semana, tarefas leves primeiro em dia de energia baixa)
 - [x] Aula 10: Recompensa (vibração e som ao concluir, conquistas na aba Eu)
-- [ ] Aula 11: Uso real e ajustes
+- [ ] Aula 11: Uso real e ajustes (vira o período de testes no dia a dia)
 - [x] Aula 12: Instalar de verdade (APK gerado com EAS Build e instalado no Android)
+- [x] Aula 13: Design com o mascote Foco (ícone, tela de abertura, cores e ilustrações)
