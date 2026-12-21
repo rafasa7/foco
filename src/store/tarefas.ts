@@ -1,7 +1,20 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { create } from 'zustand';
 
-import { alternarFeita, apagarTarefa, criarTarefa, listarTarefas, type Tarefa } from '@/db/database';
+import {
+  alternarFeita,
+  alternarPasso,
+  alternarPrioridade,
+  apagarPasso,
+  apagarTarefa,
+  concluirSeTerminou,
+  criarPasso,
+  criarTarefa,
+  listarPassos,
+  listarTarefas,
+  type Passo,
+  type Tarefa,
+} from '@/db/database';
 
 // Estado compartilhado das tarefas (Aula 04), com Zustand.
 //
@@ -11,20 +24,29 @@ import { alternarFeita, apagarTarefa, criarTarefa, listarTarefas, type Tarefa } 
 //
 // O banco (SQLite) continua sendo a "verdade" guardada no celular;
 // o store é a cópia rápida que as telas mostram.
+//
+// Aula 05: o store também guarda os passos de cada tarefa.
 
 type EstadoTarefas = {
   tarefas: Tarefa[];
+  passos: Passo[];
   carregar: (db: SQLiteDatabase) => Promise<void>;
   adicionar: (db: SQLiteDatabase, titulo: string) => Promise<void>;
   alternar: (db: SQLiteDatabase, tarefa: Tarefa) => Promise<void>;
   apagar: (db: SQLiteDatabase, id: number) => Promise<void>;
+  priorizar: (db: SQLiteDatabase, tarefa: Tarefa) => Promise<boolean>;
+  adicionarPasso: (db: SQLiteDatabase, tarefaId: number, texto: string) => Promise<void>;
+  alternarPasso: (db: SQLiteDatabase, passo: Passo) => Promise<boolean>;
+  apagarPasso: (db: SQLiteDatabase, id: number) => Promise<void>;
 };
 
 export const useTarefas = create<EstadoTarefas>((set, get) => ({
   tarefas: [],
+  passos: [],
 
   carregar: async (db) => {
-    set({ tarefas: await listarTarefas(db) });
+    const [tarefas, passos] = await Promise.all([listarTarefas(db), listarPassos(db)]);
+    set({ tarefas, passos });
   },
 
   adicionar: async (db, titulo) => {
@@ -42,4 +64,53 @@ export const useTarefas = create<EstadoTarefas>((set, get) => ({
     await apagarTarefa(db, id);
     await get().carregar(db);
   },
+
+  priorizar: async (db, tarefa) => {
+    const ok = await alternarPrioridade(db, tarefa);
+    await get().carregar(db);
+    return ok;
+  },
+
+  adicionarPasso: async (db, tarefaId, texto) => {
+    if (!texto.trim()) return;
+    await criarPasso(db, tarefaId, texto);
+    await get().carregar(db);
+  },
+
+  // Devolve true se esse passo terminou a tarefa inteira (para comemorar).
+  alternarPasso: async (db, passo) => {
+    await alternarPasso(db, passo);
+    const terminou = passo.feito ? false : await concluirSeTerminou(db, passo.tarefa_id);
+    await get().carregar(db);
+    return terminou;
+  },
+
+  apagarPasso: async (db, id) => {
+    await apagarPasso(db, id);
+    await get().carregar(db);
+  },
 }));
+
+// ---------- O "próximo passo" da aba Agora ----------
+// Regra: entre as tarefas pendentes, primeiro as prioridades; dentro do mesmo
+// grupo, a mais antiga. Dessa tarefa, o primeiro passo ainda não feito.
+// Se a tarefa não tem passos, o próximo passo é a própria tarefa.
+
+export type ProximoPasso = { tarefa: Tarefa; passo: Passo | null; feitos: number; total: number };
+
+export function escolherProximo(tarefas: Tarefa[], passos: Passo[]): ProximoPasso | null {
+  const pendentes = tarefas
+    .filter((t) => !t.feita)
+    .sort((a, b) => b.prioridade - a.prioridade || a.id - b.id);
+
+  const tarefa = pendentes[0];
+  if (!tarefa) return null;
+
+  const dela = passos.filter((p) => p.tarefa_id === tarefa.id);
+  return {
+    tarefa,
+    passo: dela.find((p) => !p.feito) ?? null,
+    feitos: dela.filter((p) => p.feito).length,
+    total: dela.length,
+  };
+}

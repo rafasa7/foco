@@ -32,6 +32,10 @@ export type Passo = {
 const VERSAO_ATUAL = 1;
 
 export async function migrar(db: SQLiteDatabase) {
+  // Precisa ser ligado toda vez que o banco abre (não fica salvo no arquivo).
+  // Sem isso, apagar uma tarefa não apagaria os passos dela.
+  await db.execAsync('PRAGMA foreign_keys = ON');
+
   const linha = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let versao = linha?.user_version ?? 0;
 
@@ -90,4 +94,64 @@ export function alternarFeita(db: SQLiteDatabase, tarefa: Tarefa) {
 
 export function apagarTarefa(db: SQLiteDatabase, id: number) {
   return db.runAsync('DELETE FROM tarefas WHERE id = ?', id);
+}
+
+// ---------- Prioridades (Aula 05): no máximo 3 ao mesmo tempo ----------
+
+export const MAX_PRIORIDADES = 3;
+
+// Devolve false se já existem 3 prioridades pendentes (e não muda nada).
+export async function alternarPrioridade(db: SQLiteDatabase, tarefa: Tarefa) {
+  if (!tarefa.prioridade) {
+    const linha = await db.getFirstAsync<{ total: number }>(
+      'SELECT COUNT(*) AS total FROM tarefas WHERE prioridade = 1 AND feita = 0',
+    );
+    if ((linha?.total ?? 0) >= MAX_PRIORIDADES) return false;
+  }
+  await db.runAsync('UPDATE tarefas SET prioridade = ? WHERE id = ?', tarefa.prioridade ? 0 : 1, tarefa.id);
+  return true;
+}
+
+// ---------- Passos (Aula 05): uma tarefa grande vira passos pequenos ----------
+
+export function listarPassos(db: SQLiteDatabase) {
+  return db.getAllAsync<Passo>('SELECT * FROM passos ORDER BY tarefa_id, ordem, id');
+}
+
+export async function criarPasso(db: SQLiteDatabase, tarefaId: number, texto: string) {
+  // O novo passo vai para o fim da fila daquela tarefa.
+  const linha = await db.getFirstAsync<{ proxima: number }>(
+    'SELECT COALESCE(MAX(ordem), 0) + 1 AS proxima FROM passos WHERE tarefa_id = ?',
+    tarefaId,
+  );
+  await db.runAsync(
+    'INSERT INTO passos (tarefa_id, texto, ordem) VALUES (?, ?, ?)',
+    tarefaId,
+    texto.trim(),
+    linha?.proxima ?? 1,
+  );
+}
+
+export function alternarPasso(db: SQLiteDatabase, passo: Passo) {
+  return db.runAsync('UPDATE passos SET feito = ? WHERE id = ?', passo.feito ? 0 : 1, passo.id);
+}
+
+export function apagarPasso(db: SQLiteDatabase, id: number) {
+  return db.runAsync('DELETE FROM passos WHERE id = ?', id);
+}
+
+// Quando todos os passos de uma tarefa estão feitos, a tarefa é concluída sozinha.
+export async function concluirSeTerminou(db: SQLiteDatabase, tarefaId: number) {
+  const linha = await db.getFirstAsync<{ total: number; feitos: number }>(
+    'SELECT COUNT(*) AS total, COALESCE(SUM(feito), 0) AS feitos FROM passos WHERE tarefa_id = ?',
+    tarefaId,
+  );
+  if (linha && linha.total > 0 && linha.total === linha.feitos) {
+    await db.runAsync(
+      "UPDATE tarefas SET feita = 1, feita_em = datetime('now', 'localtime') WHERE id = ? AND feita = 0",
+      tarefaId,
+    );
+    return true;
+  }
+  return false;
 }
