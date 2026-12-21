@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Modal, Pressable, StyleSheet } from 'react-native';
 
 import { DetalheTarefa } from '@/components/detalhe-tarefa';
+import { Mascote } from '@/components/mascote';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -26,6 +27,7 @@ export default function AgoraScreen() {
   const [aberta, setAberta] = useState<number | null>(null);
   const [mensagem, setMensagem] = useState('');
   const [timerAberto, setTimerAberto] = useState(false);
+  const [festa, setFesta] = useState(''); // Aula 13: o Foco comemora a tarefa concluída
 
   // Aula 09: com energia baixa no check-in de hoje, as tarefas leves vêm primeiro.
   const semana = useCheckins((s) => s.semana);
@@ -46,12 +48,18 @@ export default function AgoraScreen() {
     if (!proximo) return;
     if (proximo.passo) {
       const terminou = await alternarPasso(db, proximo.passo);
-      setMensagem(terminou ? `Tarefa concluída: ${proximo.tarefa.titulo} 🎉` : 'Passo feito! ✓');
+      if (terminou) comemorarTarefa(proximo.tarefa.titulo);
+      else setMensagem('Passo feito! ✓');
     } else {
       await alternar(db, proximo.tarefa);
-      setMensagem(`Tarefa concluída: ${proximo.tarefa.titulo} 🎉`);
+      comemorarTarefa(proximo.tarefa.titulo);
     }
     setTimeout(() => setMensagem(''), 4000); // a comemoração some sozinha
+  }
+
+  function comemorarTarefa(titulo: string) {
+    setFesta(titulo);
+    setTimeout(() => setFesta(''), 2800); // some sozinho (ou com um toque)
   }
 
   return (
@@ -79,12 +87,24 @@ export default function AgoraScreen() {
         </ThemedText>
       )}
       {semCheckin && (
-        <Pressable onPress={() => router.navigate('/eu')}>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
-            Como está sua energia hoje? Fazer check-in →
-          </ThemedText>
+        <Pressable onPress={() => router.navigate('/eu')} style={styles.linha}>
+          <ThemedView type="backgroundElement" style={styles.convite}>
+            <Mascote pose="distraido" tamanho={56} />
+            <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+              Como está sua energia hoje?{'\n'}
+              <ThemedText type="smallBold" themeColor="accent">
+                Fazer check-in →
+              </ThemedText>
+            </ThemedText>
+          </ThemedView>
         </Pressable>
       )}
+
+      {/* O Foco acompanha: começa junto, ou descansa quando não há nada. */}
+      <Mascote
+        pose={proximo ? 'comecando' : 'pausa'}
+        tamanho={!proximo ? 200 : semCheckin || mostrarRotina || modoLeve ? 110 : 150}
+      />
 
       {/* Cartão do próximo passo: a única coisa com cor de destaque na tela. */}
       <ThemedView
@@ -95,7 +115,7 @@ export default function AgoraScreen() {
         </ThemedText>
 
         {!proximo && (
-          <ThemedText>Nada pendente. Toque no + quando lembrar de algo.</ThemedText>
+          <ThemedText>Nada pendente. O Foco foi tirar um cochilo. Toque no + quando lembrar de algo.</ThemedText>
         )}
 
         {proximo && (
@@ -143,6 +163,21 @@ export default function AgoraScreen() {
           </>
         )}
       </ThemedView>
+
+      {/* Comemoração da tarefa inteira (Aula 13). */}
+      <Modal visible={festa !== ''} transparent animationType="fade" onRequestClose={() => setFesta('')}>
+        <Pressable style={styles.festaFundo} onPress={() => setFesta('')}>
+          <ThemedView style={styles.festaCartao}>
+            <Mascote pose="concluida" tamanho={240} />
+            <ThemedText type="subtitle" style={styles.centro}>
+              Tarefa concluída!
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.centro}>
+              {festa}
+            </ThemedText>
+          </ThemedView>
+        </Pressable>
+      </Modal>
 
       <DetalheTarefa tarefaId={aberta} onFechar={() => setAberta(null)} />
       <RotinaModal rotinaId={rotinaAberta} onFechar={() => setRotinaAberta(null)} />
@@ -192,5 +227,31 @@ const styles = StyleSheet.create({
   },
   centro: {
     textAlign: 'center',
+  },
+  linha: {
+    alignSelf: 'stretch',
+  },
+  convite: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    padding: Spacing.two,
+    paddingRight: Spacing.three,
+    borderRadius: Spacing.three,
+  },
+  flex: {
+    flex: 1,
+  },
+  festaFundo: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: Spacing.four,
+  },
+  festaCartao: {
+    borderRadius: Spacing.four,
+    padding: Spacing.four,
+    gap: Spacing.two,
+    alignItems: 'center',
   },
 });

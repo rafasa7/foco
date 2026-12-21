@@ -7,27 +7,30 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-// Paleta calma do Foco (Aula 02):
+// Paleta calma do Foco (Aula 02, refeita na Aula 13 com as cores do mascote):
 // - fundo quase branco e quente no claro, cinza-azulado escuro no escuro
 //   (branco puro e preto puro cansam a vista);
-// - uma única cor de destaque (verde-sálvia), usada só no que importa agora;
+// - destaque azul, o mesmo da coleira e do ícone do Foco, usado só no que importa agora;
+// - "quente" (caramelo do pelo) só para comemorar: sequência e conquistas;
 // - sem vermelho: nada de cor de "erro" ou de bronca.
 export const Colors = {
   light: {
-    text: '#2B2D31',
-    background: '#FAF8F5',
-    backgroundElement: '#F0EDE8',
-    backgroundSelected: '#E3EDE7',
-    textSecondary: '#6B6F76',
-    accent: '#5B8A72',
+    text: '#23262B',
+    background: '#F8F7F4',
+    backgroundElement: '#EEEDE9',
+    backgroundSelected: '#E2EBF9',
+    textSecondary: '#666B73',
+    accent: '#2A6BD1',
+    warm: '#A8622A',
   },
   dark: {
-    text: '#E8E6E3',
-    background: '#17191C',
-    backgroundElement: '#212428',
-    backgroundSelected: '#26352E',
-    textSecondary: '#A3A7AD',
-    accent: '#8FBFA5',
+    text: '#E9E8E5',
+    background: '#14171C',
+    backgroundElement: '#1F232A',
+    backgroundSelected: '#1E2C42',
+    textSecondary: '#A2A7AF',
+    accent: '#8AB6F4',
+    warm: '#E3A66C',
   },
 } as const;
 

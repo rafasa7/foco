@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Mascote } from '@/components/mascote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -118,6 +119,7 @@ function Conteudo({ passo, onFeito, onFechar }: Omit<Props, 'visivel'>) {
         {/* Escolha do tempo */}
         {duracao === 0 && (
           <ThemedView style={styles.centro}>
+            <Mascote pose="comecando" tamanho={170} />
             <ThemedText themeColor="textSecondary" style={styles.textoCentro}>
               Quanto tempo você quer dar para isso?
             </ThemedText>
@@ -179,11 +181,13 @@ function Conteudo({ passo, onFeito, onFechar }: Omit<Props, 'visivel'>) {
         {/* Fim do tempo: sem bronca, só uma escolha. */}
         {acabou && (
           <ThemedView style={styles.centro}>
+            <Mascote pose="pausa" tamanho={150} />
             <ThemedText style={[styles.relogio, { color: theme.accent }]}>00:00</ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.textoCentro}>
               {passou < 60_000
                 ? 'O tempo acabou. Como foi?'
                 : `Já passou ${Math.floor(passou / 60_000)} min do tempo. Tudo bem, acontece.`}
+              {'\n'}Se terminou, que tal uma pausa curta, como o Foco?
             </ThemedText>
             <ThemedView style={styles.acoes}>
               <Pressable

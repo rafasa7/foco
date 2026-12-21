@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet } from 'react-native';
 
 import { DetalheTarefa } from '@/components/detalhe-tarefa';
+import { Mascote } from '@/components/mascote';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -36,9 +37,12 @@ export default function TarefasScreen() {
         data={ordenadas}
         keyExtractor={(t) => String(t.id)}
         ListEmptyComponent={
-          <ThemedText themeColor="textSecondary" style={styles.centro}>
-            Nada por aqui. Toque no + para anotar algo.
-          </ThemedText>
+          <ThemedView style={styles.vazio}>
+            <Mascote pose="lembrete" tamanho={200} />
+            <ThemedText themeColor="textSecondary" style={styles.centro}>
+              Nada por aqui. Lembrou de algo? Toque no + e o Foco anota para você.
+            </ThemedText>
+          </ThemedView>
         }
         ListFooterComponent={
           tarefas.length > 0 ? (
@@ -110,5 +114,10 @@ const styles = StyleSheet.create({
   },
   centro: {
     textAlign: 'center',
+  },
+  vazio: {
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingTop: Spacing.four,
   },
 });

@@ -10,6 +10,7 @@ import {
   TextInput,
 } from 'react-native';
 
+import { Mascote } from '@/components/mascote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
@@ -70,9 +71,12 @@ export function CapturaRapida() {
             style={styles.centro}>
             <Pressable onPress={() => {}}>
               <ThemedView style={styles.cartao}>
-                <ThemedText type="smallBold" themeColor="accent">
-                  {salvou ? 'ANOTADO! MAIS ALGUMA COISA?' : 'O QUE ESTÁ NA SUA CABEÇA?'}
-                </ThemedText>
+                <ThemedView style={styles.cabecalho}>
+                  <Mascote pose="lembrete" tamanho={64} />
+                  <ThemedText type="smallBold" themeColor="accent" style={styles.flex}>
+                    {salvou ? 'ANOTADO! MAIS ALGUMA COISA?' : 'O QUE ESTÁ NA SUA CABEÇA?'}
+                  </ThemedText>
+                </ThemedView>
                 <TextInput
                   autoFocus
                   value={texto}
@@ -157,4 +161,12 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.five,
   },
   salvar: {},
+  cabecalho: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  flex: {
+    flex: 1,
+  },
 });

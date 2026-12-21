@@ -2,6 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Mascote } from '@/components/mascote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -32,20 +33,24 @@ export function Conquistas() {
 
   return (
     <ThemedView type="backgroundElement" style={styles.cartao}>
-      <ThemedText type="smallBold" themeColor="textSecondary">
-        CONQUISTAS · {ganhas} de {MEDALHAS.length}
-      </ThemedText>
-
-      <ThemedText>
-        {n.semana > 0
-          ? `Você concluiu ${n.semana} ${n.semana === 1 ? 'tarefa' : 'tarefas'} nesta semana. 💚`
-          : 'Cada passo conta. A primeira conquista está a um toque.'}
-      </ThemedText>
-      {n.sequencia > 1 && (
-        <ThemedText type="small" themeColor="accent">
-          🔥 {n.sequencia} dias seguidos de check-in
-        </ThemedText>
-      )}
+      <View style={styles.topo}>
+        <Mascote pose="sequencia" tamanho={110} />
+        <View style={styles.flex}>
+          <ThemedText type="smallBold" themeColor="textSecondary">
+            CONQUISTAS · {ganhas} de {MEDALHAS.length}
+          </ThemedText>
+          <ThemedText>
+            {n.semana > 0
+              ? `Você concluiu ${n.semana} ${n.semana === 1 ? 'tarefa' : 'tarefas'} nesta semana. 💙`
+              : 'Cada passo conta. A primeira conquista está a um toque.'}
+          </ThemedText>
+          {n.sequencia > 1 && (
+            <ThemedText type="smallBold" themeColor="warm">
+              🔥 {n.sequencia} dias seguidos de check-in
+            </ThemedText>
+          )}
+        </View>
+      </View>
 
       <View style={styles.grade}>
         {MEDALHAS.map((m) => {
@@ -57,7 +62,7 @@ export function Conquistas() {
               style={[
                 styles.medalha,
                 { backgroundColor: theme.background, opacity: ganhou ? 1 : 0.45 },
-                ganhou && { borderColor: theme.accent },
+                ganhou && { borderColor: theme.warm },
               ]}>
               <ThemedText style={styles.emoji}>{m.emoji}</ThemedText>
               <ThemedText type="small" style={styles.centro}>
@@ -82,6 +87,15 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.three,
     gap: Spacing.two,
+  },
+  topo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  flex: {
+    flex: 1,
+    gap: Spacing.one,
   },
   grade: {
     flexDirection: 'row',
