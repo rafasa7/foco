@@ -2,23 +2,32 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { DATABASE_NAME, migrar } from '@/db/database';
+import { useRotinas } from '@/store/rotinas';
 import { useTarefas } from '@/store/tarefas';
 
 SplashScreen.preventAutoHideAsync();
 
-// Lê as tarefas do banco uma vez, quando o app abre, e coloca no store.
+// Lê tarefas e rotinas do banco quando o app abre e coloca nos stores.
+// Aula 08: também recarrega quando o app volta para a tela, para a
+// rotina "zerar" se o dia virou com o app aberto em segundo plano.
 function CarregarDados() {
   const db = useSQLiteContext();
-  const carregar = useTarefas((s) => s.carregar);
+  const carregarTarefas = useTarefas((s) => s.carregar);
+  const carregarRotinas = useRotinas((s) => s.carregar);
 
   useEffect(() => {
-    carregar(db);
-  }, [db, carregar]);
+    carregarTarefas(db);
+    carregarRotinas(db);
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') carregarRotinas(db);
+    });
+    return () => sub.remove();
+  }, [db, carregarTarefas, carregarRotinas]);
 
   return null;
 }

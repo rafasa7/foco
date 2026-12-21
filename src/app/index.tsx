@@ -9,6 +9,8 @@ import { ThemedView } from '@/components/themed-view';
 import { TimerFoco } from '@/components/timer-foco';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { RotinaModal } from '@/components/rotina-modal';
+import { rotinaDoMomento, useRotinas } from '@/store/rotinas';
 import { escolherProximo, useTarefas } from '@/store/tarefas';
 
 // Aba "Agora" (Aula 05): mostra SÓ o próximo passo, pequeno e concreto.
@@ -24,6 +26,15 @@ export default function AgoraScreen() {
   const [timerAberto, setTimerAberto] = useState(false);
 
   const proximo = escolherProximo(tarefas, passos);
+
+  // Aula 08: no horário de uma rotina ainda não completa, aparece um atalho discreto.
+  const rotinas = useRotinas((s) => s.rotinas);
+  const itensRotina = useRotinas((s) => s.itens);
+  const [rotinaAberta, setRotinaAberta] = useState<number | null>(null);
+  const rotina = rotinaDoMomento(rotinas);
+  const itensDaRotina = itensRotina.filter((i) => i.rotina_id === rotina?.id);
+  const feitosRotina = itensDaRotina.filter((i) => i.feito_hoje).length;
+  const mostrarRotina = rotina != null && feitosRotina < itensDaRotina.length;
 
   async function feito() {
     if (!proximo) return;
@@ -43,6 +54,17 @@ export default function AgoraScreen() {
         <ThemedText themeColor="accent" style={styles.centro}>
           {mensagem}
         </ThemedText>
+      )}
+
+      {mostrarRotina && rotina && (
+        <Pressable onPress={() => setRotinaAberta(rotina.id)} style={styles.rotina}>
+          <ThemedView type="backgroundElement" style={styles.rotinaInterna}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {rotina.nome === 'Manhã' ? '☀️' : '🌙'} Rotina da {rotina.nome.toLowerCase()}:{' '}
+              {feitosRotina} de {itensDaRotina.length} · abrir
+            </ThemedText>
+          </ThemedView>
+        </Pressable>
       )}
 
       {/* Cartão do próximo passo: a única coisa com cor de destaque na tela. */}
@@ -104,6 +126,7 @@ export default function AgoraScreen() {
       </ThemedView>
 
       <DetalheTarefa tarefaId={aberta} onFechar={() => setAberta(null)} />
+      <RotinaModal rotinaId={rotinaAberta} onFechar={() => setRotinaAberta(null)} />
       <TimerFoco
         visivel={timerAberto && proximo != null}
         passo={proximo ? (proximo.passo ? proximo.passo.texto : proximo.tarefa.titulo) : ''}
@@ -128,6 +151,15 @@ const styles = StyleSheet.create({
   passo: {
     fontSize: 26,
     lineHeight: 34,
+  },
+  rotina: {
+    alignSelf: 'stretch',
+  },
+  rotinaInterna: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.five,
+    alignItems: 'center',
   },
   acoes: {
     flexDirection: 'row',

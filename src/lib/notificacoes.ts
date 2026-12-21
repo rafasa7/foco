@@ -97,6 +97,31 @@ export async function cancelarLembreteTarefa(tarefaId: number) {
   }
 }
 
+// ---------- Rotinas (Aula 08): aviso diário, todo dia no mesmo horário ----------
+
+function idRotina(rotinaId: number) {
+  return `rotina-${rotinaId}`;
+}
+
+export async function agendarRotina(rotinaId: number, nome: string, hora: string) {
+  const [h, m] = hora.split(':').map(Number);
+  await Notifications.cancelScheduledNotificationAsync(idRotina(rotinaId));
+  await Notifications.scheduleNotificationAsync({
+    identifier: idRotina(rotinaId),
+    content: { title: 'Foco', body: `Hora da rotina da ${nome.toLowerCase()} 🌱`, sound: true },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY, // repete todo dia
+      hour: h,
+      minute: m,
+      ...(canalPronto ? { channelId: CANAL } : {}),
+    },
+  });
+}
+
+export function cancelarRotina(rotinaId: number) {
+  return Notifications.cancelScheduledNotificationAsync(idRotina(rotinaId));
+}
+
 // ---------- Timer de foco (complementa a Aula 06) ----------
 
 const ID_TIMER = 'timer-foco';

@@ -30,7 +30,7 @@ export type Passo = {
 // conferimos a versão e rodamos só o que falta. Assim, no futuro, dá para
 // mudar o banco sem perder as tarefas que já estão no celular.
 
-const VERSAO_ATUAL = 2;
+const VERSAO_ATUAL = 3;
 
 export async function migrar(db: SQLiteDatabase) {
   // Precisa ser ligado toda vez que o banco abre (não fica salvo no arquivo).
@@ -73,6 +73,50 @@ export async function migrar(db: SQLiteDatabase) {
   if (versao === 1) {
     await db.execAsync('ALTER TABLE tarefas ADD COLUMN lembrete_em TEXT');
     versao = 2;
+  }
+
+  // Versão 3 (Aula 08): rotinas de manhã e de noite.
+  // - rotinas: nome, horário e se o lembrete diário está ligado;
+  // - rotina_itens: os itens de cada rotina;
+  // - rotina_feitos: quais itens foram feitos em qual dia.
+  //   Como a marcação guarda o DIA, a rotina "zera" sozinha no dia seguinte.
+  // Já criamos as duas rotinas com itens de exemplo (dá para editar tudo).
+  if (versao === 2) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS rotinas (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome     TEXT    NOT NULL,
+        icone    TEXT    NOT NULL,
+        hora     TEXT    NOT NULL,           -- "08:00"
+        lembrete INTEGER NOT NULL DEFAULT 0  -- 1 = avisar todo dia nesse horário
+      );
+
+      CREATE TABLE IF NOT EXISTS rotina_itens (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        rotina_id INTEGER NOT NULL REFERENCES rotinas(id) ON DELETE CASCADE,
+        texto     TEXT    NOT NULL,
+        ordem     INTEGER NOT NULL DEFAULT 0
+      );
+
+      CREATE TABLE IF NOT EXISTS rotina_feitos (
+        item_id INTEGER NOT NULL REFERENCES rotina_itens(id) ON DELETE CASCADE,
+        dia     TEXT    NOT NULL,            -- "2026-12-21"
+        PRIMARY KEY (item_id, dia)
+      );
+
+      INSERT INTO rotinas (id, nome, icone, hora) VALUES
+        (1, 'Manhã', 'weather-sunny', '08:00'),
+        (2, 'Noite', 'weather-night', '22:00');
+
+      INSERT INTO rotina_itens (rotina_id, texto, ordem) VALUES
+        (1, 'Beber um copo d''água', 1),
+        (1, 'Escovar os dentes', 2),
+        (1, 'Ver as prioridades do dia', 3),
+        (2, 'Anotar no + o que ficou na cabeça', 1),
+        (2, 'Separar as coisas de amanhã', 2),
+        (2, 'Deixar o celular longe da cama', 3);
+    `);
+    versao = 3;
   }
 
   await db.execAsync(`PRAGMA user_version = ${versao}`);
