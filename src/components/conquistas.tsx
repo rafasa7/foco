@@ -1,122 +1,94 @@
-import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Mascote } from '@/components/mascote';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { Botao, Cartao, Icone } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { calcularNumeros, MEDALHAS, type Numeros } from '@/db/conquistas';
+import { MEDALHAS, type Medalha, type Numeros } from '@/db/conquistas';
 import { useTheme } from '@/hooks/use-theme';
-import { useCheckins } from '@/store/checkins';
-import { useRotinas } from '@/store/rotinas';
-import { useTarefas } from '@/store/tarefas';
 
-// Conquistas (Aula 10): mostra o que você JÁ fez, não o que faltou.
-// As que ainda não chegaram aparecem apagadinhas, com o quanto já andou.
-export function Conquistas() {
-  const db = useSQLiteContext();
+// Conquistas em forma de medalhinha de coleira. Mostra as ganhas e só a mais
+// próxima: uma lista de coisas que faltam seria mais uma cobrança.
+export function Conquistas({ numeros: n }: { numeros: Numeros }) {
   const theme = useTheme();
-  const [n, setN] = useState<Numeros | null>(null);
+  const [todas, setTodas] = useState(false);
 
-  // Recalcula sempre que tarefas, rotinas ou check-ins mudam.
-  const tarefas = useTarefas((s) => s.tarefas);
-  const passos = useTarefas((s) => s.passos);
-  const itens = useRotinas((s) => s.itens);
-  const semana = useCheckins((s) => s.semana);
-  useEffect(() => {
-    calcularNumeros(db).then(setN).catch((e) => console.warn('Erro nas conquistas', e));
-  }, [db, tarefas, passos, itens, semana]);
-
-  if (!n) return null;
-  const ganhas = MEDALHAS.filter((m) => m.valor(n) >= m.meta).length;
+  const ganhas = MEDALHAS.filter((m) => m.valor(n) >= m.meta);
+  const faltam = MEDALHAS.filter((m) => m.valor(n) < m.meta).sort(
+    (a, b) => b.valor(n) / b.meta - a.valor(n) / a.meta,
+  );
+  const proxima = faltam[0];
 
   return (
-    <ThemedView type="backgroundElement" style={styles.cartao}>
-      <View style={styles.topo}>
-        <Mascote pose="sequencia" tamanho={110} />
-        <View style={styles.flex}>
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            CONQUISTAS · {ganhas} de {MEDALHAS.length}
-          </ThemedText>
-          <ThemedText>
-            {n.semana > 0
-              ? `Você concluiu ${n.semana} ${n.semana === 1 ? 'tarefa' : 'tarefas'} nesta semana. 💙`
-              : 'Cada passo conta. A primeira conquista está a um toque.'}
-          </ThemedText>
-          {n.sequencia > 1 && (
-            <ThemedText type="smallBold" themeColor="warm">
-              🔥 {n.sequencia} dias seguidos de check-in
-            </ThemedText>
-          )}
+    <Cartao>
+      <ThemedText type="secao">Conquistas</ThemedText>
+      {(ganhas.length > 0 || todas) && (
+        <View style={styles.grade}>
+          {(todas ? [...ganhas, ...faltam] : ganhas).map((m) => (
+            <Medalhao key={m.id} medalha={m} ganha={ganhas.includes(m)} />
+          ))}
         </View>
-      </View>
-
-      <View style={styles.grade}>
-        {MEDALHAS.map((m) => {
-          const valor = Math.min(m.valor(n), m.meta);
-          const ganhou = valor >= m.meta;
-          return (
+      )}
+      {proxima && !todas && (
+        <View style={styles.proxima}>
+          <ThemedText type="small" themeColor="textSecondary">
+            A mais perto: {proxima.nome} ({proxima.valor(n)} de {proxima.meta})
+          </ThemedText>
+          <View style={[styles.trilho, { backgroundColor: theme.background }]}>
             <View
-              key={m.id}
               style={[
-                styles.medalha,
-                { backgroundColor: theme.background, opacity: ganhou ? 1 : 0.45 },
-                ganhou && { borderColor: theme.warm },
-              ]}>
-              <ThemedText style={styles.emoji}>{m.emoji}</ThemedText>
-              <ThemedText type="small" style={styles.centro}>
-                {m.nome}
-              </ThemedText>
-              {!ganhou && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {valor}/{m.meta}
-                </ThemedText>
-              )}
-            </View>
-          );
-        })}
+                styles.barra,
+                { width: `${(proxima.valor(n) / proxima.meta) * 100}%`, backgroundColor: theme.warm },
+              ]}
+            />
+          </View>
+        </View>
+      )}
+      {faltam.length > 1 && (
+        <Botao tipo="texto" rotulo={todas ? 'Mostrar menos' : 'Ver todas'} onPress={() => setTodas(!todas)} />
+      )}
+    </Cartao>
+  );
+}
+
+function Medalhao({ medalha, ganha }: { medalha: Medalha; ganha: boolean }) {
+  const theme = useTheme();
+  const cor = ganha ? theme.warm : theme.borda;
+  return (
+    <View
+      style={styles.medalha}
+      accessible
+      accessibilityLabel={`${medalha.nome}, ${ganha ? 'conquistada' : 'ainda não'}`}>
+      <View style={[styles.argola, { borderColor: cor }]} />
+      <View
+        style={[
+          styles.disco,
+          { borderColor: cor, backgroundColor: ganha ? theme.warmSuave : 'transparent' },
+        ]}>
+        <Icone nome={medalha.icone} tamanho={30} cor={cor} />
       </View>
-    </ThemedView>
+      <ThemedText type="small" themeColor={ganha ? 'text' : 'textSecondary'} style={styles.nome}>
+        {medalha.nome}
+      </ThemedText>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  cartao: {
-    alignSelf: 'stretch',
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  topo: {
-    flexDirection: 'row',
+  grade: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing.three },
+  medalha: { width: '33.33%', alignItems: 'center', paddingHorizontal: Spacing.one },
+  argola: { width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, marginBottom: -5 },
+  disco: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 2.5,
     alignItems: 'center',
-    gap: Spacing.three,
+    justifyContent: 'center',
+    marginBottom: Spacing.one,
   },
-  flex: {
-    flex: 1,
-    gap: Spacing.one,
-  },
-  grade: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  medalha: {
-    width: '48%',
-    flexGrow: 1,
-    alignItems: 'center',
-    padding: Spacing.two,
-    borderRadius: Spacing.three,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    gap: 2,
-  },
-  emoji: {
-    fontSize: 30,
-    lineHeight: 38,
-  },
-  centro: {
-    textAlign: 'center',
-  },
+  nome: { textAlign: 'center', fontSize: 15, lineHeight: 20 },
+  proxima: { gap: Spacing.two },
+  trilho: { height: 12, borderRadius: 6, overflow: 'hidden' },
+  barra: { height: '100%', borderRadius: 6 },
 });

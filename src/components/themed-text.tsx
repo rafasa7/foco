@@ -1,58 +1,30 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { Fonts, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: 'titulo' | 'subtitulo' | 'secao' | 'default' | 'forte' | 'small';
   themeColor?: ThemeColor;
 };
 
-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
+export function ThemedText({ style, type = 'default', themeColor = 'text', ...rest }: ThemedTextProps) {
   const theme = useTheme();
-
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  const titulo = type === 'titulo' || type === 'subtitulo' || type === 'secao';
+  return (
+    <Text
+      accessibilityRole={titulo ? 'header' : undefined}
+      style={[{ color: theme[themeColor] }, styles[type], style]}
+      {...rest}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
-  // Aula 02: letras um pouco maiores e linhas mais espaçadas = leitura sem esforço.
-  small: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 18,
-    lineHeight: 28,
-    fontWeight: 400,
-  },
-  title: {
-    fontSize: 40,
-    fontWeight: 600,
-    lineHeight: 48,
-  },
-  subtitle: {
-    fontSize: 30,
-    lineHeight: 38,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
-  },
+  titulo: { fontFamily: Fonts.titulo, fontSize: 32, lineHeight: 38, letterSpacing: -0.5 },
+  subtitulo: { fontFamily: Fonts.titulo, fontSize: 25, lineHeight: 31, letterSpacing: -0.3 },
+  secao: { fontFamily: Fonts.titulo, fontSize: 20, lineHeight: 26 },
+  default: { fontFamily: Fonts.texto, fontSize: 18, lineHeight: 27 },
+  forte: { fontFamily: Fonts.forte, fontSize: 18, lineHeight: 25 },
+  small: { fontFamily: Fonts.texto, fontSize: 16, lineHeight: 23 },
 });

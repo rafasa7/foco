@@ -3,32 +3,36 @@ import { create } from 'zustand';
 
 import {
   alternarItem,
-  apagarItem,
   criarItem,
   definirHora,
   definirLembreteRotina,
-  hojeTexto,
   listarItens,
   listarRotinas,
+  marcarItemApagado,
   type ItemRotina,
   type Rotina,
 } from '@/db/rotinas';
+import { diaDaRotina, VIRADA } from '@/lib/datas';
 import { agendarRotina, cancelarRotina, prepararNotificacoes } from '@/lib/notificacoes';
 import { comemorar } from '@/lib/recompensa';
+import { useAviso } from '@/store/aviso';
+import { usePerfil } from '@/store/perfil';
 
-// Estado das rotinas (Aula 08). Mesmo padrão do store de tarefas:
+// Estado das rotinas. Mesmo padrão do store de tarefas:
 // o banco guarda, o store mostra, toda mudança passa pelos dois.
+
+type DB = SQLiteDatabase;
 
 type EstadoRotinas = {
   rotinas: Rotina[];
   itens: ItemRotina[];
-  dia: string; // dia em que os "feitos" foram carregados
-  carregar: (db: SQLiteDatabase) => Promise<void>;
-  marcar: (db: SQLiteDatabase, item: ItemRotina) => Promise<void>;
-  adicionarItem: (db: SQLiteDatabase, rotinaId: number, texto: string) => Promise<void>;
-  apagarItem: (db: SQLiteDatabase, id: number) => Promise<void>;
-  mudarHora: (db: SQLiteDatabase, rotina: Rotina, hora: string) => Promise<void>;
-  ligarLembrete: (db: SQLiteDatabase, rotina: Rotina, ligado: boolean) => Promise<string | null>;
+  dia: string; // dia (da rotina) em que os "feitos" foram carregados
+  carregar: (db: DB) => Promise<void>;
+  marcar: (db: DB, item: ItemRotina) => Promise<void>;
+  adicionarItem: (db: DB, rotinaId: number, texto: string) => Promise<void>;
+  apagarItem: (db: DB, item: ItemRotina) => Promise<void>;
+  mudarHora: (db: DB, rotina: Rotina, hora: string) => Promise<void>;
+  ligarLembrete: (db: DB, rotina: Rotina, ligado: boolean) => Promise<void>;
 };
 
 export const useRotinas = create<EstadoRotinas>((set, get) => ({
@@ -38,13 +42,13 @@ export const useRotinas = create<EstadoRotinas>((set, get) => ({
 
   carregar: async (db) => {
     const [rotinas, itens] = await Promise.all([listarRotinas(db), listarItens(db)]);
-    set({ rotinas, itens, dia: hojeTexto() });
+    set({ rotinas, itens, dia: diaDaRotina() });
   },
 
   marcar: async (db, item) => {
     await alternarItem(db, item);
     await get().carregar(db);
-    // Aula 10: vibração leve por item; som quando a rotina fica completa.
+    await usePerfil.getState().contarCombinado(db);
     if (!item.feito_hoje) {
       const dela = get().itens.filter((i) => i.rotina_id === item.rotina_id);
       comemorar(dela.every((i) => i.feito_hoje) ? 'rotina' : 'passo');
@@ -57,24 +61,31 @@ export const useRotinas = create<EstadoRotinas>((set, get) => ({
     await get().carregar(db);
   },
 
-  apagarItem: async (db, id) => {
-    await apagarItem(db, id);
+  apagarItem: async (db, item) => {
+    await marcarItemApagado(db, item.id, true);
     await get().carregar(db);
+    useAviso.getState().avisar('Item apagado', {
+      rotulo: 'Desfazer',
+      fazer: async () => {
+        await marcarItemApagado(db, item.id, false);
+        await get().carregar(db);
+      },
+    });
   },
 
   mudarHora: async (db, rotina, hora) => {
     await definirHora(db, rotina.id, hora);
-    if (rotina.lembrete) {
-      await agendarRotina(rotina.id, rotina.nome, hora).catch(() => {});
-    }
+    if (rotina.lembrete) await agendarRotina(rotina.id, rotina.nome, hora).catch(() => {});
     await get().carregar(db);
   },
 
   ligarLembrete: async (db, rotina, ligado) => {
+    const { avisar } = useAviso.getState();
     try {
       if (ligado) {
         if (!(await prepararNotificacoes())) {
-          return 'Sem permissão para notificações. Ative nas configurações do celular.';
+          avisar('Preciso da permissão de notificações. Ela fica nas configurações do celular.');
+          return;
         }
         await agendarRotina(rotina.id, rotina.nome, rotina.hora);
       } else {
@@ -82,28 +93,29 @@ export const useRotinas = create<EstadoRotinas>((set, get) => ({
       }
       await definirLembreteRotina(db, rotina.id, ligado);
       await get().carregar(db);
-      return null;
     } catch (erro) {
       console.warn('Erro no lembrete da rotina', erro);
-      return 'Não consegui agendar o lembrete. Tente de novo.';
+      avisar('Não consegui agendar o lembrete. Tente de novo.');
     }
   },
 }));
 
 // ---------- Qual rotina é "agora"? ----------
-// Manhã: do horário dela até 12h. Noite: do horário dela até 4h da manhã.
-// Fora dessas janelas, a aba Agora não mostra rotina nenhuma.
+// Vale do horário dela até a próxima rotina, por no máximo 6 horas,
+// e nunca depois da virada do dia (4h da manhã).
+
+const minutosDoDia = (h: number, m: number) => ((h - VIRADA + 24) % 24) * 60 + m;
 
 export function rotinaDoMomento(rotinas: Rotina[], agora = new Date()): Rotina | null {
-  const minutos = agora.getHours() * 60 + agora.getMinutes();
-  for (const r of rotinas) {
+  const minuto = minutosDoDia(agora.getHours(), agora.getMinutes());
+  const inicio = (r: Rotina) => {
     const [h, m] = r.hora.split(':').map(Number);
-    const inicio = h * 60 + m;
-    const fim = inicio < 12 * 60 ? 12 * 60 : 28 * 60; // manhã até 12h; noite até 4h
-    const ajustado = minutos < 4 * 60 && inicio >= 12 * 60 ? minutos + 24 * 60 : minutos;
-    if (ajustado >= inicio && ajustado < fim) return r;
-  }
-  return null;
+    return minutosDoDia(h, m);
+  };
+  const passadas = rotinas
+    .filter((r) => minuto >= inicio(r) && minuto < inicio(r) + 6 * 60)
+    .sort((a, b) => inicio(b) - inicio(a));
+  return passadas[0] ?? null;
 }
 
 // Hora "08:00" + 30 min -> "08:30" (dá a volta no relógio).

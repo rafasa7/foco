@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { create } from 'zustand';
 
 import { listarSemana, salvarCheckin, type Checkin } from '@/db/checkins';
-import { hojeTexto } from '@/db/rotinas';
+import { diaDaRotina } from '@/lib/datas';
 
 // Estado dos check-ins (Aula 09).
 
@@ -26,7 +26,7 @@ export const useCheckins = create<EstadoCheckins>((set, get) => ({
 }));
 
 export function checkinDeHoje(semana: Checkin[]) {
-  return semana.find((c) => c.dia === hojeTexto()) ?? null;
+  return semana.find((c) => c.dia === diaDaRotina()) ?? null;
 }
 
 // Energia baixa = 1 ou 2. É isso que faz a aba Agora sugerir algo leve.

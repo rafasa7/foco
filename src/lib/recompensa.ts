@@ -1,12 +1,12 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
-// Recompensa imediata (Aula 10).
-//
-// No TDAH, uma recompensa que vem "depois" quase não motiva: o cérebro
-// valoriza o que acontece AGORA. Por isso, cada conclusão ganha um retorno
-// na hora: uma vibração leve num passo, e vibração + som numa tarefa ou
-// rotina inteira. Pequeno, rápido e nunca barulhento demais.
+import { usePerfil } from '@/store/perfil';
+
+// Recompensa imediata: no TDAH, o que vem "depois" quase não motiva.
+// Um passo ganha uma vibração leve; uma tarefa ou rotina inteira, vibração
+// e som. Sempre igual e previsível, sem sorteio nem surpresa.
+// Quem se incomoda com som ou vibração desliga em Ajustes.
 
 export type Conquista = 'passo' | 'tarefa' | 'rotina';
 
@@ -14,7 +14,6 @@ let player: AudioPlayer | null = null;
 
 function tocarSom() {
   try {
-    // O player é criado uma vez só e reaproveitado (volta ao começo e toca).
     if (!player) {
       player = createAudioPlayer(require('../../assets/sounds/conquista.wav'));
       player.volume = 0.6;
@@ -27,13 +26,12 @@ function tocarSom() {
 }
 
 export async function comemorar(tipo: Conquista) {
+  const { som, vibracao } = usePerfil.getState();
+  if (som && tipo !== 'passo') tocarSom();
+  if (!vibracao) return;
   try {
-    if (tipo === 'passo') {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } else {
-      tocarSom();
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
+    if (tipo === 'passo') await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    else await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   } catch {
     // Sem vibração (ex.: no navegador): tudo bem, segue sem.
   }

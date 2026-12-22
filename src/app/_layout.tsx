@@ -1,54 +1,132 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { AtkinsonHyperlegibleNext_400Regular } from '@expo-google-fonts/atkinson-hyperlegible-next/400Regular';
+import { AtkinsonHyperlegibleNext_600SemiBold } from '@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold';
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
-import { useEffect } from 'react';
-import { AppState, useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
-import { DATABASE_NAME, migrar } from '@/db/database';
+import { Aviso } from '@/components/aviso';
+import { Festa } from '@/components/festa';
+import { DATABASE_NAME, limparApagados, migrar } from '@/db/database';
+import { useMovimento } from '@/hooks/use-movimento';
+import { useEscuro, useTheme } from '@/hooks/use-theme';
+import { daquiA, diaDaRotina } from '@/lib/datas';
+import { ouvirRespostas } from '@/lib/notificacoes';
 import { useCheckins } from '@/store/checkins';
+import { usePerfil } from '@/store/perfil';
 import { useRotinas } from '@/store/rotinas';
 import { useTarefas } from '@/store/tarefas';
+import { useTimer } from '@/store/timer';
 
 SplashScreen.preventAutoHideAsync();
 
-// Lê tarefas e rotinas do banco quando o app abre e coloca nos stores.
-// Aula 08: também recarrega quando o app volta para a tela, para a
-// rotina "zerar" se o dia virou com o app aberto em segundo plano.
-function CarregarDados() {
-  const db = useSQLiteContext();
-  const carregarTarefas = useTarefas((s) => s.carregar);
-  const carregarRotinas = useRotinas((s) => s.carregar);
-  const carregarCheckins = useCheckins((s) => s.carregar);
-
-  useEffect(() => {
-    carregarTarefas(db);
-    carregarRotinas(db);
-    carregarCheckins(db);
-    const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active') {
-        carregarRotinas(db);
-        carregarCheckins(db);
-      }
-    });
-    return () => sub.remove();
-  }, [db, carregarTarefas, carregarRotinas, carregarCheckins]);
-
-  return null;
+export default function Raiz() {
+  const [fontes, erroFontes] = useFonts({
+    AtkinsonHyperlegibleNext_400Regular,
+    AtkinsonHyperlegibleNext_600SemiBold,
+    BricolageGrotesque_700Bold,
+  });
+  return (
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrar}>
+      <App fontesProntas={fontes || erroFontes != null} />
+    </SQLiteProvider>
+  );
 }
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function App({ fontesProntas }: { fontesProntas: boolean }) {
+  const db = useSQLiteContext();
+  const theme = useTheme();
+  const escuro = useEscuro();
+  const movimento = useMovimento();
+  const cadastrado = usePerfil((s) => s.cadastrado);
+  const [carregado, setCarregado] = useState(false);
+  const pronto = carregado && fontesProntas;
+
+  // Lê tudo do banco antes de mostrar a primeira tela (a abertura fica na
+  // frente), para o app nunca piscar o cadastro para quem já se cadastrou.
+  useEffect(() => {
+    async function abrir() {
+      try {
+        await limparApagados(db);
+        const config = await usePerfil.getState().carregar(db);
+        await Promise.all([
+          useTarefas.getState().carregar(db),
+          useRotinas.getState().carregar(db),
+          useCheckins.getState().carregar(db),
+          useTimer.getState().restaurar(db, config.timer),
+        ]);
+      } catch (erro) {
+        console.warn('Erro ao carregar os dados', erro);
+      } finally {
+        setCarregado(true);
+      }
+    }
+    abrir();
+  }, [db]);
+
+  // O dia virou? Rotinas e check-in recomeçam, com o app aberto ou voltando.
+  useEffect(() => {
+    const conferir = () => {
+      if (useRotinas.getState().dia === diaDaRotina()) return;
+      usePerfil.getState().carregar(db);
+      useRotinas.getState().carregar(db);
+      useCheckins.getState().carregar(db);
+      useTarefas.getState().carregar(db);
+    };
+    const id = setInterval(conferir, 60_000);
+    const sub = AppState.addEventListener('change', (e) => e === 'active' && conferir());
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, [db]);
+
+  useEffect(() => {
+    if (pronto) SplashScreen.hideAsync();
+  }, [pronto]);
+
+  // Toque numa notificação: abre a tela certa, conclui ou adia.
+  useEffect(() => {
+    if (!pronto || !cadastrado) return;
+    return ouvirRespostas(({ acao, dados }) => {
+      const { tarefas, concluir, lembrar } = useTarefas.getState();
+      const tarefa = tarefas.find((t) => t.id === dados.tarefaId);
+      if (tarefa && acao === 'feito') concluir(db, tarefa);
+      else if (tarefa && acao === 'adiar') lembrar(db, tarefa, daquiA(10));
+      else if (tarefa) router.push({ pathname: '/tarefa/[id]', params: { id: tarefa.id } });
+      else if (dados.rotinaId) router.push({ pathname: '/rotina/[id]', params: { id: dados.rotinaId } });
+      else if (dados.timer) router.navigate('/timer');
+    });
+  }, [pronto, cadastrado, db]);
+
+  if (!pronto) return null;
+
+  const base = escuro ? DarkTheme : DefaultTheme;
   return (
-    // SQLiteProvider abre o banco uma vez e deixa ele disponível para todas as telas.
-    // onInit roda as migrações (cria as tabelas na primeira vez).
-    <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrar}>
-      <CarregarDados />
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <AnimatedSplashOverlay />
-        <AppTabs />
-      </ThemeProvider>
-    </SQLiteProvider>
+    <ThemeProvider
+      value={{ ...base, colors: { ...base.colors, background: theme.background, primary: theme.accent } }}>
+      <StatusBar style={escuro ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, animation: movimento ? 'default' : 'none' }}>
+        <Stack.Protected guard={!cadastrado}>
+          <Stack.Screen name="boas-vindas" />
+        </Stack.Protected>
+        <Stack.Protected guard={cadastrado}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="tarefa/[id]" />
+          <Stack.Screen name="rotina/[id]" />
+          <Stack.Screen name="timer" />
+          <Stack.Screen name="respirar" />
+          <Stack.Screen name="combinado" />
+          <Stack.Screen name="ajustes" />
+          <Stack.Screen name="ajuda" />
+        </Stack.Protected>
+      </Stack>
+      <Aviso />
+      <Festa />
+    </ThemeProvider>
   );
 }

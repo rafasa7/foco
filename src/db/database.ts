@@ -1,11 +1,15 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { hojeTexto } from '@/lib/datas';
+
 // Banco de dados do Foco (Aula 03).
 // Tudo fica guardado SÓ no celular, num arquivo chamado foco.db.
 
 export const DATABASE_NAME = 'foco.db';
 
 // ---------- Tipos: o "formato" de cada linha das tabelas ----------
+
+export type Repetir = 'dia' | 'semana' | 'mes';
 
 export type Tarefa = {
   id: number;
@@ -16,6 +20,11 @@ export type Tarefa = {
   feita_em: string | null;
   lembrete_em: string | null; // data e hora do lembrete (formato ISO), ou null
   esforco: number; // 1 = leve, 2 = médio, 3 = pesado (Aula 09)
+  dia: string | null; // para quando é: "2026-12-22", ou null (sem data)
+  repetir: Repetir | null; // ao concluir, nasce a próxima
+  plano: string | null; // plano "se-então": "depois do café"
+  adiada_ate: string | null; // "agora não": some da aba Agora até esta hora (ISO)
+  proxima_id: number | null; // a repetição criada quando esta foi concluída
 };
 
 export type Passo = {
@@ -31,7 +40,7 @@ export type Passo = {
 // conferimos a versão e rodamos só o que falta. Assim, no futuro, dá para
 // mudar o banco sem perder as tarefas que já estão no celular.
 
-const VERSAO_ATUAL = 4;
+const VERSAO_ATUAL = 5;
 
 export async function migrar(db: SQLiteDatabase) {
   // Precisa ser ligado toda vez que o banco abre (não fica salvo no arquivo).
@@ -134,37 +143,158 @@ export async function migrar(db: SQLiteDatabase) {
       );
       ALTER TABLE tarefas ADD COLUMN esforco INTEGER NOT NULL DEFAULT 2;
     `);
+    await db.execAsync('PRAGMA user_version = 4');
     versao = 4;
   }
 
+  // Versão 5 (Foco 2.0):
+  // - apagada/apagado: apagar só esconde, para dar para desfazer e para as
+  //   conquistas nunca diminuírem (o texto é limpo depois, em limparApagados);
+  // - dia, repetir, plano e adiada_ate: datas, repetição, plano "se-então" e "agora não";
+  // - sessoes: tempo previsto e tempo real de cada timer;
+  // - config: nome, preferências e o timer em andamento.
+  // A transação garante que ou muda tudo, ou não muda nada.
+  if (versao === 4) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE tarefas ADD COLUMN apagada INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE tarefas ADD COLUMN dia TEXT;
+        ALTER TABLE tarefas ADD COLUMN repetir TEXT;
+        ALTER TABLE tarefas ADD COLUMN plano TEXT;
+        ALTER TABLE tarefas ADD COLUMN adiada_ate TEXT;
+        ALTER TABLE tarefas ADD COLUMN proxima_id INTEGER;
+        ALTER TABLE passos ADD COLUMN apagado INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE rotina_itens ADD COLUMN apagado INTEGER NOT NULL DEFAULT 0;
+
+        CREATE TABLE sessoes (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          tarefa_id    INTEGER,
+          previsto_seg INTEGER NOT NULL,
+          real_seg     INTEGER NOT NULL,
+          terminou     INTEGER NOT NULL DEFAULT 0,
+          dia          TEXT    NOT NULL
+        );
+        CREATE TABLE config (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+        PRAGMA user_version = 5;
+      `);
+    });
+    return;
+  }
+
   await db.execAsync(`PRAGMA user_version = ${versao}`);
+}
+
+// Ao abrir o app, o que foi apagado perde o texto de vez (privacidade).
+// Sobra só a linha vazia do que foi concluído, para a contagem das conquistas.
+export async function limparApagados(db: SQLiteDatabase) {
+  await db.execAsync(`
+    UPDATE tarefas SET titulo = '', plano = NULL WHERE apagada = 1;
+    UPDATE passos SET texto = ''
+      WHERE apagado = 1 OR tarefa_id IN (SELECT id FROM tarefas WHERE apagada = 1);
+    UPDATE rotina_itens SET texto = '' WHERE apagado = 1;
+  `);
 }
 
 // ---------- CRUD: Criar, Ler, Atualizar e Apagar tarefas ----------
 
 export function listarTarefas(db: SQLiteDatabase) {
   // As não feitas primeiro; dentro delas, as mais novas primeiro.
-  return db.getAllAsync<Tarefa>('SELECT * FROM tarefas ORDER BY feita ASC, id DESC');
+  return db.getAllAsync<Tarefa>('SELECT * FROM tarefas WHERE apagada = 0 ORDER BY feita ASC, id DESC');
 }
 
-export async function criarTarefa(db: SQLiteDatabase, titulo: string) {
+export type NovaTarefa = { titulo: string; dia?: string | null; esforco?: number };
+
+export async function criarTarefa(db: SQLiteDatabase, nova: NovaTarefa) {
   // O "?" protege o banco: o texto entra como dado, nunca como comando SQL.
-  const resultado = await db.runAsync('INSERT INTO tarefas (titulo) VALUES (?)', titulo.trim());
+  const resultado = await db.runAsync(
+    'INSERT INTO tarefas (titulo, dia, esforco) VALUES (?, ?, ?)',
+    nova.titulo.trim(),
+    nova.dia ?? null,
+    nova.esforco ?? 2,
+  );
   return resultado.lastInsertRowId;
 }
 
-export function alternarFeita(db: SQLiteDatabase, tarefa: Tarefa) {
-  const feita = tarefa.feita ? 0 : 1;
+export function concluirTarefa(db: SQLiteDatabase, id: number) {
   return db.runAsync(
-    "UPDATE tarefas SET feita = ?, feita_em = CASE WHEN ? = 1 THEN datetime('now', 'localtime') ELSE NULL END WHERE id = ?",
-    feita,
-    feita,
-    tarefa.id,
+    "UPDATE tarefas SET feita = 1, feita_em = datetime('now', 'localtime'), lembrete_em = NULL, adiada_ate = NULL WHERE id = ?",
+    id,
   );
 }
 
-export function apagarTarefa(db: SQLiteDatabase, id: number) {
-  return db.runAsync('DELETE FROM tarefas WHERE id = ?', id);
+// Reabrir tira a estrela, para nunca passar do limite de prioridades.
+export function reabrirTarefa(db: SQLiteDatabase, id: number) {
+  return db.runAsync(
+    'UPDATE tarefas SET feita = 0, feita_em = NULL, prioridade = 0, proxima_id = NULL WHERE id = ?',
+    id,
+  );
+}
+
+export function marcarApagada(db: SQLiteDatabase, id: number, apagada: boolean) {
+  return db.runAsync('UPDATE tarefas SET apagada = ? WHERE id = ?', apagada ? 1 : 0, id);
+}
+
+export function mudarTitulo(db: SQLiteDatabase, id: number, titulo: string) {
+  return db.runAsync('UPDATE tarefas SET titulo = ? WHERE id = ?', titulo.trim(), id);
+}
+
+export function definirDia(db: SQLiteDatabase, id: number, dia: string | null) {
+  return db.runAsync('UPDATE tarefas SET dia = ? WHERE id = ?', dia, id);
+}
+
+export function definirRepetir(db: SQLiteDatabase, id: number, repetir: Repetir | null) {
+  return db.runAsync('UPDATE tarefas SET repetir = ? WHERE id = ?', repetir, id);
+}
+
+export function definirPlano(db: SQLiteDatabase, id: number, plano: string | null) {
+  return db.runAsync('UPDATE tarefas SET plano = ? WHERE id = ?', plano?.trim() || null, id);
+}
+
+export function definirAdiada(db: SQLiteDatabase, id: number, ate: Date | null) {
+  return db.runAsync('UPDATE tarefas SET adiada_ate = ? WHERE id = ?', ate?.toISOString() ?? null, id);
+}
+
+// ---------- Repetição ----------
+
+export function somarDias(texto: string, dias: number) {
+  const [a, m, d] = texto.split('-').map(Number);
+  return hojeTexto(new Date(a, m - 1, d + dias));
+}
+
+// O próximo dia da repetição, sempre no futuro: quem ficou dias sem abrir
+// o app volta com UMA tarefa, não com uma pilha de atrasadas.
+export function proximoDia(base: string, repetir: Repetir, hoje = hojeTexto()) {
+  if (repetir === 'dia') return somarDias(base > hoje ? base : hoje, 1);
+  if (repetir === 'semana') {
+    let dia = somarDias(base, 7);
+    while (dia <= hoje) dia = somarDias(dia, 7);
+    return dia;
+  }
+  const [a, m, d] = base.split('-').map(Number);
+  for (let n = 1; ; n++) {
+    const ultimo = new Date(a, m + n, 0).getDate(); // 31/01 -> 28/02
+    const dia = hojeTexto(new Date(a, m - 1 + n, Math.min(d, ultimo)));
+    if (dia > hoje) return dia;
+  }
+}
+
+export async function criarRepeticao(db: SQLiteDatabase, t: Tarefa) {
+  if (!t.repetir) return null;
+  const nova = await db.runAsync(
+    'INSERT INTO tarefas (titulo, esforco, dia, repetir, plano) VALUES (?, ?, ?, ?, ?)',
+    t.titulo,
+    t.esforco,
+    proximoDia(t.dia ?? hojeTexto(), t.repetir),
+    t.repetir,
+    t.plano,
+  );
+  await db.runAsync(
+    'INSERT INTO passos (tarefa_id, texto, ordem) SELECT ?, texto, ordem FROM passos WHERE tarefa_id = ? AND apagado = 0',
+    nova.lastInsertRowId,
+    t.id,
+  );
+  await db.runAsync('UPDATE tarefas SET proxima_id = ? WHERE id = ?', nova.lastInsertRowId, t.id);
+  return nova.lastInsertRowId;
 }
 
 // ---------- Lembretes (Aula 07) ----------
@@ -191,7 +321,7 @@ export const MAX_PRIORIDADES = 3;
 export async function alternarPrioridade(db: SQLiteDatabase, tarefa: Tarefa) {
   if (!tarefa.prioridade) {
     const linha = await db.getFirstAsync<{ total: number }>(
-      'SELECT COUNT(*) AS total FROM tarefas WHERE prioridade = 1 AND feita = 0',
+      'SELECT COUNT(*) AS total FROM tarefas WHERE prioridade = 1 AND feita = 0 AND apagada = 0',
     );
     if ((linha?.total ?? 0) >= MAX_PRIORIDADES) return false;
   }
@@ -202,7 +332,7 @@ export async function alternarPrioridade(db: SQLiteDatabase, tarefa: Tarefa) {
 // ---------- Passos (Aula 05): uma tarefa grande vira passos pequenos ----------
 
 export function listarPassos(db: SQLiteDatabase) {
-  return db.getAllAsync<Passo>('SELECT * FROM passos ORDER BY tarefa_id, ordem, id');
+  return db.getAllAsync<Passo>('SELECT * FROM passos WHERE apagado = 0 ORDER BY tarefa_id, ordem, id');
 }
 
 export async function criarPasso(db: SQLiteDatabase, tarefaId: number, texto: string) {
@@ -223,22 +353,15 @@ export function alternarPasso(db: SQLiteDatabase, passo: Passo) {
   return db.runAsync('UPDATE passos SET feito = ? WHERE id = ?', passo.feito ? 0 : 1, passo.id);
 }
 
-export function apagarPasso(db: SQLiteDatabase, id: number) {
-  return db.runAsync('DELETE FROM passos WHERE id = ?', id);
+export function marcarPassoApagado(db: SQLiteDatabase, id: number, apagado: boolean) {
+  return db.runAsync('UPDATE passos SET apagado = ? WHERE id = ?', apagado ? 1 : 0, id);
 }
 
-// Quando todos os passos de uma tarefa estão feitos, a tarefa é concluída sozinha.
-export async function concluirSeTerminou(db: SQLiteDatabase, tarefaId: number) {
+// Todos os passos feitos? Então a tarefa pode ser concluída sozinha.
+export async function terminouPassos(db: SQLiteDatabase, tarefaId: number) {
   const linha = await db.getFirstAsync<{ total: number; feitos: number }>(
-    'SELECT COUNT(*) AS total, COALESCE(SUM(feito), 0) AS feitos FROM passos WHERE tarefa_id = ?',
+    'SELECT COUNT(*) AS total, COALESCE(SUM(feito), 0) AS feitos FROM passos WHERE tarefa_id = ? AND apagado = 0',
     tarefaId,
   );
-  if (linha && linha.total > 0 && linha.total === linha.feitos) {
-    await db.runAsync(
-      "UPDATE tarefas SET feita = 1, feita_em = datetime('now', 'localtime') WHERE id = ? AND feita = 0",
-      tarefaId,
-    );
-    return true;
-  }
-  return false;
+  return linha != null && linha.total > 0 && linha.total === linha.feitos;
 }

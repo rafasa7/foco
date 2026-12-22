@@ -1,20 +1,47 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Cartao, Icone } from '@/components/ui';
+import { Raio, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { checkinDeHoje, useCheckins } from '@/store/checkins';
+import { useRotinas } from '@/store/rotinas';
 
-// Check-in de 3 toques (Aula 09): um toque em cada linha e pronto.
-// Salva sozinho quando as três estão escolhidas. Dá para mudar no mesmo dia.
+// Check-in de três toques. Três níveis, com palavra e desenho: escolher entre
+// cinco baterias parecidas cansava mais do que ajudava. No banco continuam
+// as notas de 1 a 5 (1, 3 e 5), então o histórico antigo segue valendo.
 
+const NIVEIS = [1, 3, 5];
 const PERGUNTAS = [
-  { chave: 'humor', rotulo: 'Humor', emojis: ['😞', '🙁', '😐', '🙂', '😄'] },
-  { chave: 'energia', rotulo: 'Energia', emojis: ['🪫', '🔋', '🔋', '🔋', '⚡'] },
-  { chave: 'foco', rotulo: 'Foco', emojis: ['🌫️', '☁️', '⛅', '🌤️', '☀️'] },
+  {
+    chave: 'humor',
+    rotulo: 'Humor',
+    opcoes: [
+      ['emoticon-sad-outline', 'Difícil'],
+      ['emoticon-neutral-outline', 'Normal'],
+      ['emoticon-happy-outline', 'Bom'],
+    ],
+  },
+  {
+    chave: 'energia',
+    rotulo: 'Energia',
+    opcoes: [
+      ['battery-20', 'Baixa'],
+      ['battery-50', 'Média'],
+      ['battery', 'Alta'],
+    ],
+  },
+  {
+    chave: 'foco',
+    rotulo: 'Atenção',
+    opcoes: [
+      ['weather-fog', 'Nublada'],
+      ['weather-partly-cloudy', 'Vai e vem'],
+      ['weather-sunny', 'Clara'],
+    ],
+  },
 ] as const;
 
 type Chave = (typeof PERGUNTAS)[number]['chave'];
@@ -26,55 +53,49 @@ export function Checkin() {
   const semana = useCheckins((s) => s.semana);
   const salvar = useCheckins((s) => s.salvar);
   const hoje = checkinDeHoje(semana);
-
-  const [respostas, setRespostas] = useState<Respostas>({});
-
-  // Se já tem check-in hoje, mostra as respostas salvas.
-  useEffect(() => {
-    if (hoje) setRespostas({ humor: hoje.humor, energia: hoje.energia, foco: hoje.foco });
-  }, [hoje?.dia, hoje?.humor, hoje?.energia, hoje?.foco]); // eslint-disable-line react-hooks/exhaustive-deps
+  // O que já foi salvo hoje, com os toques ainda não salvos por cima. Os
+  // toques valem só para o dia em que foram dados: virou o dia, em branco.
+  const dia = useRotinas((s) => s.dia);
+  const [toques, setToques] = useState<{ dia: string; valores: Respostas }>({ dia, valores: {} });
+  const respostas: Respostas = {
+    ...(hoje && { humor: hoje.humor, energia: hoje.energia, foco: hoje.foco }),
+    ...(toques.dia === dia && toques.valores),
+  };
 
   async function escolher(chave: Chave, valor: number) {
     const novas = { ...respostas, [chave]: valor };
-    setRespostas(novas);
+    setToques({ dia, valores: novas });
     if (novas.humor && novas.energia && novas.foco) {
       await salvar(db, { humor: novas.humor, energia: novas.energia, foco: novas.foco });
     }
   }
 
-  const completo = respostas.humor && respostas.energia && respostas.foco;
+  // Notas antigas 2 e 4 caem no nível mais próximo.
+  const nivel = (v?: number) => (v == null ? null : v <= 2 ? 1 : v === 3 ? 3 : 5);
 
   return (
-    <ThemedView type="backgroundElement" style={styles.cartao}>
-      <ThemedText type="smallBold" themeColor="textSecondary">
-        {completo ? 'CHECK-IN DE HOJE ✓' : 'CHECK-IN DE HOJE (3 TOQUES)'}
-      </ThemedText>
-
+    <Cartao>
+      <ThemedText type="secao">Como você está hoje?</ThemedText>
       {PERGUNTAS.map((p) => (
-        <View key={p.chave} style={styles.linha}>
-          <ThemedText type="small" style={styles.rotulo}>
+        <View key={p.chave} style={styles.pergunta}>
+          <ThemedText type="small" themeColor="textSecondary">
             {p.rotulo}
           </ThemedText>
           <View style={styles.opcoes}>
-            {[1, 2, 3, 4, 5].map((n) => {
-              const ativo = respostas[p.chave] === n;
+            {p.opcoes.map(([icone, palavra], i) => {
+              const ativa = nivel(respostas[p.chave]) === NIVEIS[i];
+              const cor = ativa ? theme.onAccent : theme.text;
               return (
                 <Pressable
-                  key={n}
-                  onPress={() => escolher(p.chave, n)}
-                  accessibilityLabel={`${p.rotulo} ${n} de 5`}
-                  style={[
-                    styles.opcao,
-                    {
-                      backgroundColor: ativo ? theme.backgroundSelected : 'transparent',
-                      borderColor: ativo ? theme.accent : 'transparent',
-                    },
-                  ]}>
-                  <ThemedText style={[styles.emoji, { opacity: ativo ? 1 : 0.45 }]}>
-                    {p.emojis[n - 1]}
-                  </ThemedText>
-                  <ThemedText type="small" themeColor={ativo ? 'accent' : 'textSecondary'}>
-                    {n}
+                  key={palavra}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${p.rotulo}: ${palavra}`}
+                  accessibilityState={{ checked: ativa }}
+                  onPress={() => escolher(p.chave, NIVEIS[i])}
+                  style={[styles.opcao, { backgroundColor: ativa ? theme.accent : theme.background }]}>
+                  <Icone nome={icone} tamanho={28} cor={cor} />
+                  <ThemedText type="small" style={{ color: cor }}>
+                    {palavra}
                   </ThemedText>
                 </Pressable>
               );
@@ -82,44 +103,21 @@ export function Checkin() {
           </View>
         </View>
       ))}
-
-      {completo && respostas.energia! <= 2 && (
-        <ThemedText type="small" themeColor="accent">
-          Energia baixa hoje. Tudo bem: a aba Agora vai sugerir coisas leves. 🌿
-        </ThemedText>
+      {hoje && hoje.energia <= 2 && (
+        <ThemedText type="small">Obrigado por contar. Hoje eu trago as coisas leves primeiro.</ThemedText>
       )}
-    </ThemedView>
+    </Cartao>
   );
 }
 
 const styles = StyleSheet.create({
-  cartao: {
-    alignSelf: 'stretch',
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  linha: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  rotulo: {
-    width: 70,
-  },
-  opcoes: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
+  pergunta: { gap: Spacing.one },
+  opcoes: { flexDirection: 'row', gap: Spacing.two },
   opcao: {
+    flex: 1,
+    minHeight: 72,
     alignItems: 'center',
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    borderRadius: Spacing.three,
-    borderWidth: 1.5,
-  },
-  emoji: {
-    fontSize: 22,
-    lineHeight: 28,
+    justifyContent: 'center',
+    borderRadius: Raio.campo,
   },
 });

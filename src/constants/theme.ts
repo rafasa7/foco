@@ -1,75 +1,59 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
-import { Platform } from 'react-native';
-
-// Paleta calma do Foco (Aula 02, refeita na Aula 13 com as cores do mascote):
-// - fundo quase branco e quente no claro, cinza-azulado escuro no escuro
-//   (branco puro e preto puro cansam a vista);
-// - destaque azul, o mesmo da coleira e do ícone do Foco, usado só no que importa agora;
-// - "quente" (caramelo do pelo) só para comemorar: sequência e conquistas;
-// - sem vermelho: nada de cor de "erro" ou de bronca.
+// Visual do Foco 2.0: "coleira e céu".
+//
+// - Azul da coleira para agir; superfícies de céu claro, que fazem o caramelo
+//   e o preto do pelo saltarem. Creme sumiria com o pelo; cinza apagaria tudo.
+// - Caramelo só para comemorar.
+// - Sem vermelho de "erro" ou "atrasado": nada aqui dá bronca.
+// - Todo texto tem contraste de pelo menos 4,5:1 com o fundo (WCAG AA).
 export const Colors = {
   light: {
-    text: '#23262B',
-    background: '#F8F7F4',
-    backgroundElement: '#EEEDE9',
-    backgroundSelected: '#E2EBF9',
-    textSecondary: '#666B73',
-    accent: '#2A6BD1',
-    warm: '#A8622A',
+    text: '#1E1A18',
+    textSecondary: '#51606F',
+    background: '#E8F0F7',
+    card: '#FFFFFF',
+    suave: '#D6E5F3', // botão secundário, opção escolhida
+    accent: '#1D5AA6',
+    onAccent: '#FFFFFF',
+    warm: '#8F4B17',
+    warmSuave: '#FBE6D2',
+    borda: '#6F8296',
+    linha: '#D3DEE8', // divisórias, só decorativas
   },
   dark: {
-    text: '#E9E8E5',
-    background: '#14171C',
-    backgroundElement: '#1F232A',
-    backgroundSelected: '#1E2C42',
-    textSecondary: '#A2A7AF',
-    accent: '#8AB6F4',
-    warm: '#E3A66C',
+    text: '#F3EEE7',
+    textSecondary: '#B3C2D1',
+    background: '#0F1B2A',
+    card: '#1A2A3D',
+    suave: '#27405C',
+    accent: '#93C1F3',
+    onAccent: '#0F1B2A',
+    warm: '#F0B27A',
+    warmSuave: '#43301F',
+    borda: '#7389A0',
+    linha: '#2A3E55',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+// O cenário onde o Foco vive, conforme a hora do dia. O céu nunca é escuro
+// demais: o pelo preto precisa aparecer também à noite.
+export const Cenarios = {
+  manha: { ceu: '#BFD8EE', astro: '#FFE3A3', longe: '#A9CBB4', perto: '#86B596', nuvem: '#FFFFFF' },
+  tarde: { ceu: '#F6D3B3', astro: '#FFF1D0', longe: '#C9B78F', perto: '#A3A877', nuvem: '#FFF3E6' },
+  noite: { ceu: '#6C8FBA', astro: '#F7F0DA', longe: '#5B83A0', perto: '#4C7A85', nuvem: '#86A5C9' },
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+// Bricolage Grotesque tem personalidade para títulos; Atkinson Hyperlegible
+// foi desenhada para que letras parecidas (I, l, 1) não se confundam.
+export const Fonts = {
+  titulo: 'BricolageGrotesque_700Bold',
+  texto: 'AtkinsonHyperlegibleNext_400Regular',
+  forte: 'AtkinsonHyperlegibleNext_600SemiBold',
+} as const;
+
+export const Spacing = { half: 2, one: 4, two: 8, three: 16, four: 24, five: 32, six: 64 } as const;
+export const Raio = { campo: 16, cartao: 24, palco: 36, total: 999 } as const;
+export const MaxContentWidth = 560;

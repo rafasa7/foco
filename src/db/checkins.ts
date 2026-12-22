@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { hojeTexto } from '@/db/rotinas';
+import { diaDaRotina } from '@/lib/datas';
 
 // Check-in diário (Aula 09): humor, energia e foco, de 1 a 5.
 
@@ -17,7 +17,7 @@ export function listarSemana(db: SQLiteDatabase) {
   inicio.setDate(inicio.getDate() - 6);
   return db.getAllAsync<Checkin>(
     'SELECT dia, humor, energia, foco FROM checkins WHERE dia >= ? ORDER BY dia',
-    hojeTexto(inicio),
+    diaDaRotina(inicio),
   );
 }
 
@@ -28,7 +28,7 @@ export function salvarCheckin(db: SQLiteDatabase, c: Omit<Checkin, 'dia'>) {
        ON CONFLICT(dia) DO UPDATE SET
          humor = excluded.humor, energia = excluded.energia, foco = excluded.foco,
          feito_em = datetime('now', 'localtime')`,
-    hojeTexto(),
+    diaDaRotina(),
     c.humor,
     c.energia,
     c.foco,

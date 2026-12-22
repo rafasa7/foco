@@ -1,45 +1,56 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-} from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mascote } from '@/components/mascote';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Botao, Campo, Cartao, Icone, Opcao, Opcoes } from '@/components/ui';
+import { MaxContentWidth, Raio, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { hojeTexto } from '@/lib/datas';
+import { somarDias } from '@/db/database';
 import { useTarefas } from '@/store/tarefas';
 
-// Captura rápida (Aula 04): botão "+" que aparece em todas as telas.
-// Um toque abre o campo, já com o teclado aberto. Escreveu, apertou Enter: salvo.
+// Captura rápida: um toque abre o campo, já com o teclado. Escreveu, Enter:
+// salvo. Dia e esforço são opcionais; pensar neles nunca atrasa a anotação.
+
+const ESFORCOS = [
+  { valor: 1, rotulo: 'Leve', icone: 'feather' },
+  { valor: 3, rotulo: 'Pesada', icone: 'weight' },
+];
+
 export function CapturaRapida() {
   const db = useSQLiteContext();
   const theme = useTheme();
+  const { top } = useSafeAreaInsets();
   const adicionar = useTarefas((s) => s.adicionar);
 
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
   const [salvou, setSalvou] = useState(false);
+  const [quando, setQuando] = useState<'hoje' | 'amanha' | null>(null);
+  const [esforco, setEsforco] = useState(2);
 
-  // Trava contra salvar duas vezes (Enter + toque em Salvar, ou toque duplo):
-  // enquanto um salvamento está em andamento, os outros são ignorados.
+  // Trava contra salvar duas vezes (Enter + toque em Guardar, ou toque duplo).
   const salvando = useRef(false);
+
+  function limpar() {
+    setTexto('');
+    setQuando(null);
+    setEsforco(2);
+  }
 
   async function salvar() {
     const titulo = texto.trim();
     if (!titulo || salvando.current) return;
     salvando.current = true;
-    setTexto(''); // limpa já, antes de esperar o banco
+    const hoje = hojeTexto();
+    const dia = quando === 'hoje' ? hoje : quando === 'amanha' ? somarDias(hoje, 1) : null;
+    limpar();
     try {
-      await adicionar(db, titulo);
-      setSalvou(true); // mostra "Anotado!" e deixa o campo aberto para a próxima ideia
+      await adicionar(db, { titulo, dia, esforco });
+      setSalvou(true); // deixa o campo aberto para a próxima ideia
     } finally {
       salvando.current = false;
     }
@@ -47,126 +58,92 @@ export function CapturaRapida() {
 
   function fechar() {
     setAberto(false);
-    setTexto('');
     setSalvou(false);
+    limpar();
   }
 
   return (
     <>
       <Pressable
+        accessibilityRole="button"
         accessibilityLabel="Anotar algo rápido"
         onPress={() => setAberto(true)}
         style={({ pressed }) => [
-          styles.botao,
-          { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
+          styles.barra,
+          { backgroundColor: theme.background, opacity: pressed ? 0.8 : 1 },
         ]}>
-        <MaterialCommunityIcons name="plus" size={32} color={theme.background} />
+        <ThemedText themeColor="textSecondary" style={styles.flex}>
+          O que está na sua cabeça?
+        </ThemedText>
+        <View style={[styles.mais, { backgroundColor: theme.accent }]}>
+          <Icone nome="plus" tamanho={26} cor={theme.onAccent} />
+        </View>
       </Pressable>
 
       <Modal visible={aberto} transparent animationType="fade" onRequestClose={fechar}>
-        {/* Tocar fora do cartão fecha a captura. */}
-        <Pressable style={styles.fundo} onPress={fechar}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.centro}>
-            <Pressable onPress={() => {}}>
-              <ThemedView style={styles.cartao}>
-                <ThemedView style={styles.cabecalho}>
-                  <Mascote pose="lembrete" tamanho={64} />
-                  <ThemedText type="smallBold" themeColor="accent" style={styles.flex}>
-                    {salvou ? 'ANOTADO! MAIS ALGUMA COISA?' : 'O QUE ESTÁ NA SUA CABEÇA?'}
-                  </ThemedText>
-                </ThemedView>
-                <TextInput
-                  autoFocus
-                  value={texto}
-                  onChangeText={(t) => {
-                    setTexto(t);
-                    setSalvou(false);
-                  }}
-                  onSubmitEditing={salvar}
-                  submitBehavior="submit"
-                  returnKeyType="done"
-                  placeholder="Ex.: pagar a conta de luz"
-                  placeholderTextColor={theme.textSecondary}
-                  style={[
-                    styles.campo,
-                    { color: theme.text, backgroundColor: theme.backgroundElement },
-                  ]}
-                />
-                <ThemedView style={styles.acoes}>
-                  <Pressable onPress={fechar} style={styles.acao}>
-                    <ThemedText themeColor="textSecondary">Fechar</ThemedText>
-                  </Pressable>
-                  <Pressable
-                    onPress={salvar}
-                    style={[styles.acao, styles.salvar, { backgroundColor: theme.accent }]}>
-                    <ThemedText type="smallBold" style={{ color: theme.background }}>
-                      Salvar
-                    </ThemedText>
-                  </Pressable>
-                </ThemedView>
-              </ThemedView>
-            </Pressable>
-          </KeyboardAvoidingView>
-        </Pressable>
+        <View style={[styles.fundo, { paddingTop: top + 96 }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar" />
+          {/* O cartão fica no alto da tela: o teclado nunca o cobre. */}
+          <View style={styles.lugar}>
+            {/* O Foco se debruça na beirada do cartão, com o bilhete na pata. */}
+            <Mascote pose="lembrete" altura={116} sombra={false} style={styles.foco} />
+            <Cartao>
+              <ThemedText type="secao" accessibilityLiveRegion="polite">
+                {salvou ? 'Anotado! Mais alguma coisa?' : 'Fala que eu anoto'}
+              </ThemedText>
+              <Campo
+                autoFocus
+                value={texto}
+                onChangeText={(t) => {
+                  setTexto(t);
+                  if (t) setSalvou(false);
+                }}
+                onSubmitEditing={salvar}
+                submitBehavior="submit"
+                returnKeyType="done"
+                accessibilityLabel="O que você quer anotar"
+                placeholder="Ex.: pagar a conta de luz"
+              />
+              <Opcoes>
+                <Opcao rotulo="Hoje" ativa={quando === 'hoje'} onPress={() => setQuando(quando === 'hoje' ? null : 'hoje')} />
+                <Opcao rotulo="Amanhã" ativa={quando === 'amanha'} onPress={() => setQuando(quando === 'amanha' ? null : 'amanha')} />
+                {ESFORCOS.map((e) => (
+                  <Opcao
+                    key={e.valor}
+                    rotulo={e.rotulo}
+                    icone={e.icone}
+                    ativa={esforco === e.valor}
+                    onPress={() => setEsforco(esforco === e.valor ? 2 : e.valor)}
+                  />
+                ))}
+              </Opcoes>
+              <View style={styles.acoes}>
+                <Botao tipo="texto" rotulo="Fechar" onPress={fechar} />
+                <Botao rotulo="Guardar" desativado={!texto.trim()} onPress={salvar} style={styles.flex} />
+              </View>
+            </Cartao>
+          </View>
+        </View>
       </Modal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  botao: {
-    position: 'absolute',
-    right: Spacing.four,
-    bottom: BottomTabInset + Spacing.three,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  fundo: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-  },
-  centro: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
-  cartao: {
-    borderRadius: Spacing.four,
-    padding: Spacing.four,
-    gap: Spacing.three,
-  },
-  campo: {
-    fontSize: 18,
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  acoes: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.two,
-  },
-  acao: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    borderRadius: Spacing.five,
-  },
-  salvar: {},
-  cabecalho: {
+  barra: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
+    minHeight: 56,
+    paddingLeft: Spacing.four,
+    paddingRight: Spacing.one,
+    borderRadius: Raio.total,
   },
-  flex: {
-    flex: 1,
-  },
+  mais: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  flex: { flex: 1 },
+  fundo: { flex: 1, backgroundColor: 'rgba(10,18,28,0.6)', paddingHorizontal: Spacing.three },
+  lugar: { width: '100%', maxWidth: 480, alignSelf: 'center' },
+  foco: { alignSelf: 'flex-end', marginRight: Spacing.four, marginBottom: -10, zIndex: 1 },
+  acoes: { flexDirection: 'row', gap: Spacing.two },
 });

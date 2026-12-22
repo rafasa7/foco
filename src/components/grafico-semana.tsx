@@ -1,53 +1,48 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { Cartao } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { hojeTexto } from '@/db/rotinas';
+import { deTexto, diaDaRotina } from '@/lib/datas';
 import { useTheme } from '@/hooks/use-theme';
 import { useCheckins } from '@/store/checkins';
 
-// Gráfico da semana (Aula 09): uma barra de energia por dia, feito só com Views.
-// Altura da barra = energia (1 a 5). Dia sem check-in fica vazio, sem cobrança.
+// Energia da semana: uma barra por dia. Dia sem check-in fica vazio, sem
+// cobrança. Só aparece com 2 check-ins ou mais: antes disso não diz nada.
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const ALTURA = 90;
+const NOMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const NIVEL = ['', 'baixa', 'baixa', 'média', 'alta', 'alta'];
+const ALTURA = 84;
 
 export function GraficoSemana() {
   const theme = useTheme();
   const semana = useCheckins((s) => s.semana);
+  if (semana.length < 2) return null;
 
-  // Monta os 7 últimos dias, do mais antigo para hoje.
   const dias = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    const texto = hojeTexto(d);
-    return { texto, nome: DIAS[d.getDay()], checkin: semana.find((c) => c.dia === texto) };
+    const texto = diaDaRotina(d);
+    return { texto, nome: DIAS[deTexto(texto).getDay()], checkin: semana.find((c) => c.dia === texto) };
   });
-
-  const media = (campo: 'humor' | 'energia' | 'foco') =>
-    semana.length ? (semana.reduce((s, c) => s + c[campo], 0) / semana.length).toFixed(1) : '–';
+  const maior = [...semana].sort((a, b) => b.energia - a.energia)[0];
+  const varia = semana.some((c) => c.energia !== maior.energia);
 
   return (
-    <ThemedView type="backgroundElement" style={styles.cartao}>
-      <ThemedText type="smallBold" themeColor="textSecondary">
-        ENERGIA NA SEMANA
-      </ThemedText>
-
+    <Cartao>
+      <ThemedText type="secao">Sua energia na semana</ThemedText>
       <View style={styles.barras}>
         {dias.map((d) => (
-          <View key={d.texto} style={styles.coluna}>
+          <View
+            key={d.texto}
+            style={styles.coluna}
+            accessible
+            accessibilityLabel={`${d.nome}: ${d.checkin ? `energia ${NIVEL[d.checkin.energia]}` : 'sem check-in'}`}>
             <View style={[styles.trilho, { backgroundColor: theme.background }]}>
               {d.checkin && (
                 <View
-                  style={[
-                    styles.barra,
-                    {
-                      height: (d.checkin.energia / 5) * ALTURA,
-                      backgroundColor: theme.accent,
-                      opacity: d.checkin.energia <= 2 ? 0.5 : 1,
-                    },
-                  ]}
+                  style={[styles.barra, { height: (d.checkin.energia / 5) * ALTURA, backgroundColor: theme.accent }]}
                 />
               )}
             </View>
@@ -57,38 +52,18 @@ export function GraficoSemana() {
           </View>
         ))}
       </View>
-
       <ThemedText type="small" themeColor="textSecondary">
-        Médias: humor {media('humor')} · energia {media('energia')} · foco {media('foco')}
+        {varia
+          ? `Seu dia com mais energia foi ${NOMES[deTexto(maior.dia).getDay()]}. Bom para lembrar ao planejar.`
+          : 'Sua energia ficou parecida nos dias em que você marcou.'}
       </ThemedText>
-    </ThemedView>
+    </Cartao>
   );
 }
 
 const styles = StyleSheet.create({
-  cartao: {
-    alignSelf: 'stretch',
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  barras: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  coluna: {
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  trilho: {
-    width: 26,
-    height: ALTURA,
-    borderRadius: 8,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-  },
-  barra: {
-    width: '100%',
-    borderRadius: 8,
-  },
+  barras: { flexDirection: 'row', justifyContent: 'space-between' },
+  coluna: { alignItems: 'center', gap: Spacing.one },
+  trilho: { width: 28, height: ALTURA, borderRadius: 14, justifyContent: 'flex-end', overflow: 'hidden' },
+  barra: { width: '100%', borderRadius: 14 },
 });
