@@ -1,5 +1,23 @@
 # Foco
 
+> [!WARNING]
+> ## ATENÇÃO: leia antes de instalar
+>
+> **📲 [BAIXAR O FOCO PARA ANDROID](https://github.com/rafasa7/foco/releases/latest)** (não funciona no iPhone)
+>
+> **Como instalar**
+> 1. Abra o link acima no celular e baixe o arquivo que termina em `.apk`.
+> 2. Toque no arquivo baixado.
+> 3. Se o Android pedir, autorize a instalação de apps desconhecidos e toque em **Instalar**.
+>
+> **O Android vai mostrar um alerta de segurança.** Ele aparece porque o app ainda não está na Play Store. Baixe somente por esta página, nunca por arquivos enviados por outras pessoas.
+>
+> **Não desinstale para atualizar: isso apaga seus dados.** Instale a versão nova por cima. Tudo fica só no seu aparelho e ainda não há cópia de segurança.
+>
+> **Para os lembretes chegarem na hora certa,** abra **Eu › engrenagem** e, se aparecer "Avisos na hora certa", toque em **Permitir**.
+>
+> O app está em fase de testes e não substitui acompanhamento profissional.
+
 App de celular para Android para apoiar pessoas com TDAH no dia a dia. Funciona como um "cérebro externo": tira da memória o que precisa ser lembrado, transforma tarefas grandes em passos pequenos e deixa o tempo visível.
 
 > Projeto pessoal e de estudo, construído aula a aula. O app apoia, mas não substitui diagnóstico, medicação nem acompanhamento profissional.
@@ -13,10 +31,6 @@ App de celular para Android para apoiar pessoas com TDAH no dia a dia. Funciona 
 O rosto do app é o **Foco**, um cãozinho distraído e animado, com um curativo na orelha. Ele começa as tarefas junto com você, descansa quando não há nada pendente e comemora cada conquista, sem nunca dar bronca.
 
 <p align="center"><img src="assets/images/mascote/mascote.jpg" width="220" alt="Foco, o cãozinho mascote"></p>
-
-## Baixar para Android
-
-**[Baixar a versão mais recente](https://github.com/rafasa7/foco/releases/latest)**: abra o link no celular, baixe o arquivo `.apk` e autorize a instalação. Para atualizar, instale por cima, sem desinstalar. Versão em fase de testes.
 
 ## Telas
 
