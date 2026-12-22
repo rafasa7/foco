@@ -14,6 +14,10 @@ O rosto do app é o **Foco**, um cãozinho distraído e animado, com um curativo
 
 <p align="center"><img src="assets/images/mascote/mascote.jpg" width="220" alt="Foco, o cãozinho mascote"></p>
 
+## Baixar para Android
+
+**[Baixar a versão mais recente](https://github.com/rafasa7/foco/releases/latest)**: abra o link no celular, baixe o arquivo `.apk` e autorize a instalação. Para atualizar, instale por cima, sem desinstalar. Versão em fase de testes.
+
 ## Telas
 
 <p align="center">
